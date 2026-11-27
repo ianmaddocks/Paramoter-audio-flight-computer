@@ -55,7 +55,7 @@ On the **Logs & system** tab, each flight has **Replay**, **Download** and **Del
 | Stay inside my flying area | Map tab → New area, tap the map for each corner, Save area |
 
 ## 10. FlyGaggle
-Add a Bluetooth vario and pick **ParaVario-XXXX**.
+Add a Bluetooth vario and pick **ParaVario-XXXX**. The vario data always goes out; the position only once the GPS has a good fix.
 
 ## 11. If something is wrong
 

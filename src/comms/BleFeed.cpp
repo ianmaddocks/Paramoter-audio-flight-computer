@@ -111,7 +111,10 @@ void BleFeed::update(const NavState& nav, const GpsData& gps, int batteryPct, bo
   }
   if (clients() == 0) return;
 
-  if (hw::hasGps() && g_cfg.bleGps && nav.ms - lastGpsMs_ >= 1000u / constrain(g_cfg.bleGpsRateHz, 1, 10)) {
+  // The position only goes out from a confirmed fix (the ready-to-fly satellites and accuracy, no recent jump): a weak
+  // fix indoors or behind a window wanders and would draw a false track in the phone app. The vario data below goes out
+  // whatever the GPS is doing.
+  if (hw::hasGps() && g_cfg.bleGps && nav.gpsGood && nav.ms - lastGpsMs_ >= 1000u / constrain(g_cfg.bleGpsRateHz, 1, 10)) {
     lastGpsMs_ = nav.ms;
     sendGps(nav, gps);
   }
