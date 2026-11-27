@@ -33,6 +33,5 @@ extern "C" esp_err_t __wrap_esp_wifi_init(const wifi_init_config_t* config) {
     LOGE("WIFI", "capped Wi-Fi buffers refused (%d), using the defaults", (int)err);
     return __real_esp_wifi_init(config);
   }
-  LOGI("WIFI", "Wi-Fi buffers capped at %d receive / %d transmit", kRxBuffers, kTxBuffers);
-  return err;
+  return err;  // (not logged when it works: the counts are fixed, the line said the same at every start)
 }

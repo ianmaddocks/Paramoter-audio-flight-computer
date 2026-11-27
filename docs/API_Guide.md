@@ -38,7 +38,7 @@ The main groups (a group is left out when the hardware is not fitted or there is
 | `ready`, `notReady`, `minSats` | Ready to fly, or the reason it is not. |
 | `uptime`, `resetReason`, `restartNeeded`, `version`, `git`, `stamp`, `release` | Firmware and last restart. `version` is the git description of the source (for example `v1.2-18-g6131e34`), `stamp` the build time (`yyyymmdd-hhmmss`). `restartNeeded` is true after a setting that only takes effect on restart. |
 | `heap`, `heapMin`, `heapBlock` | Free memory now, lowest since power-up, largest free block (bytes). |
-| `flying`, `flights`, `flightTime`, `agl`, `altMsl`, `vario`, `muted` | Flight state, height above ground and above sea level (m), vertical speed (m/s). |
+| `flying`, `flights`, `flightTime`, `agl`, `altMsl`, `vario`, `muted`, `varioMode` | Flight state, height above ground and above sea level (m), vertical speed (m/s), vario button (0 Off, 1 While flying, 2 On). |
 | `hw` | Which hardware is fitted: `gps`, `mic`, `spectrum`. |
 | `gps` | `link`, `fix`, `sats`, `hdop`, `lat`, `lon`, `speed` (m/s), `moving`, `track` (deg), `alt`. |
 | `baro` | `ok`, `pressure`, `temp`, `rej`, `jumps`, `frozen`. |
@@ -69,6 +69,7 @@ Actions (`do=`):
 | `approach` | Starts or cancels landing guidance. |
 | `emergency` | Starts or cancels emergency guidance. |
 | `mute` | Mutes or unmutes the vario sound. |
+| `vario` | The page's vario button: `mode=0` Off, `1` While flying, `2` On; without `mode`, the next in While flying, Off, On. |
 | `tell_me` | Speaks the status (the single click of the button). |
 | `reset_flight` | Forgets the flight state (use if it wrongly thinks it is flying). |
 | `lz_here` | Sets the landing zone to the present position (409 without a GPS fix). |

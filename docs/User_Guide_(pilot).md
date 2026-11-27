@@ -50,7 +50,7 @@ On the **Logs & system** tab, each flight has **Replay**, **Download** and **Del
 | Change the spoken heights | Settings → Height calls → Boundaries (heights separated by commas or spaces) |
 | Land in another field | Settings → Landing zone → stand in the field and tap **Use current position** |
 | Land where I took off again | Settings → Landing zone → *Takeoff point* |
-| Have beeps on the ground | Settings → Vario → Mute until flight (off) |
+| Have beeps on the ground | Tap the *Vario* button until it says On |
 | Choose the circuit side | Settings → Landing approach → Circuit direction |
 | Stay inside my flying area | Map tab → New area, tap the map for each corner, Save area |
 

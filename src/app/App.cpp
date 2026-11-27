@@ -311,6 +311,21 @@ void actionToggleMute() {
   speech::say(Priority::Urgent, app.varioMuted ? "vario_muted" : "vario_on");
 }
 
+// The vario button on the page: Off (muted), While flying (the "mute until flight" setting on) or On (beeps on the ground
+// too). While flying and On are the setting and are kept; Off is the mute, which a restart clears, so the vario is never
+// left silent from one day to the next.
+int varioMode() { return app.varioMuted ? 0 : g_cfg.muteUntilFlight ? 1 : 2; }
+
+void actionSetVarioMode(int mode) {
+  if (mode < 0 || mode > 2) return;
+  app.varioMuted = mode == 0;
+  if (mode != 0 && g_cfg.muteUntilFlight != (mode == 1)) {
+    g_cfg.muteUntilFlight = mode == 1;
+    settings::save();
+  }
+  speech::say(Priority::Urgent, mode == 0 ? "vario_muted" : "vario_on");
+}
+
 const char* appNotReadyReason() {
   const NavState& n = app.nav;
   if (hw::gpsState() == hw::GpsState::Unknown) return "Looking for GPS";

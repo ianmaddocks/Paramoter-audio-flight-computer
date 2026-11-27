@@ -195,10 +195,11 @@ R"HTML(
 <button data-a="approach" id="b-approach" class="needgps">Landing support [..]</button>
 <button data-a="emergency" id="b-emergency" class="dng needgps">Emergency support [—]</button>
 <button data-a="tell_me" id="b-tell">Status [.]</button>
-<button data-a="mute" id="b-mute" class="b-mute">Mute vario [...]</button>
+<button data-a="vario" id="b-mute" class="b-vmode">Vario: While flying [...]</button>
 </div></section>
 <section class="card groundonly" id="groundActions"><h2>Actions</h2><div class="btns">
 <button data-a="tell_me" id="b-status">Status [.]</button>
+<button data-a="vario" id="b-vmode" class="b-vmode">Vario: While flying [...]</button>
 </div></section>
 <div class="btns"><button type="button" id="b-fs" class="wide" hidden>Full screen</button></div>
 <section class="tiles more" id="tilesMore">
@@ -566,7 +567,7 @@ function renderStatus(s,replay){
     txt('t-flight',s.flying?fT(s.flightTime):s.flights>0?'Landed':'Ready');
     txt('t-ftime',s.flying?'Flying'+(s.logging?' · logging':''):s.flights>0&&s.flightTime?'last flight '+fT(s.flightTime):'');
     $('#b-approach').classList.toggle('on',s.mode=='approach');$('#b-emergency').classList.toggle('on',s.mode=='emergency');
-    document.querySelectorAll('.b-mute').forEach(b=>{b.textContent=(s.muted?'Unmute vario':'Mute vario')+' [...]'});
+    {const vm=s.varioMode!=null?s.varioMode:s.muted?0:1;document.querySelectorAll('.b-vmode').forEach(b=>{b.textContent='Vario: '+['Off','While flying','On'][vm]+' [...]';b.classList.toggle('on',vm===0)})}
     // Directions are arrows relative to the way the pilot is travelling (up = straight ahead) once the GPS
     // gives a direction of travel; the compass degrees move to the line under the value. Standing still
     // there is no direction of travel: the degrees stay as the value.
@@ -600,7 +601,7 @@ function renderStatus(s,replay){
     const rm=s.batt.min!=null?(s.batt.min<10?s.batt.min:Math.round(s.batt.min/10)*10):null,rp=s.batt.pct<10?s.batt.pct:Math.round(s.batt.pct/5)*5;
     const bm=rm!=null&&rm>0?(rm>=60?Math.floor(rm/60)+' h ':'')+(rm%60)+' min':null;
     const bs=rm!=null?(rm>=60?Math.floor(rm/60)+'h ':'')+(rm%60)+'m':null;  // short form for the tile: it must fit a 320 px wide phone
-    txt('t-batt',s.batt.v<2.5?'USB':s.batt.chg?'Charging':bs?'~'+bs:rp+'%');txt('t-batts',s.batt.v<2.5?'':s.batt.v.toFixed(2)+' V'+(s.batt.chg?'':' · '+rp+'%'));
+    txt('t-batt',s.batt.v<2.5?'USB':s.batt.chg?'Charging':bs?'~'+bs:rp+'%');txt('t-batts',s.batt.v<2.5||s.batt.chg||!bs?'':rp+'%');
     setAlerts(s,G,hw,bm);
     if(s.mic){
       txt('t-rpm',!s.mic.ok?'no mic':s.mic.rpm>0?Math.round(s.mic.rpm)+' rpm':'off');
@@ -982,7 +983,7 @@ async function act(a){
   if(a==='reset_flight'&&!confirm('Forget the current flight? Use this if the vario thinks it is flying when it is not.'))return;
   try{const r=await fetch('/api/action?do='+a,{method:'POST'});const j=await r.json();if(!r.ok)throw j.error;
     toast(a==='restart'||a==='defaults'?'Restarting…':'Done');
-    if(a.startsWith('lz_'))loadSettings();
+    if(a.startsWith('lz_')||a==='vario')loadSettings();
   }catch(e){toast(a==='lz_here'&&e==='no GPS fix'?'No GPS fix':'Failed: '+e)}
 }
 document.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a));

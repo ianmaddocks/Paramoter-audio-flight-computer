@@ -64,6 +64,9 @@ int appLoopWatchdog(bool relaxed);
 void actionToggleApproach();
 void actionToggleEmergency();
 void actionToggleMute();
+// Vario button: 0 Off (muted), 1 While flying, 2 On (also on the ground).
+int varioMode();
+void actionSetVarioMode(int mode);
 void actionTellMe();
 void actionResetFlight();
 

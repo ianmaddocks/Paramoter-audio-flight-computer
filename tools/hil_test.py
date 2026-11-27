@@ -2317,7 +2317,7 @@ def t_ui_replay(v, a):
         agl_ft = int(f["agl"].split()[0])
         if not 150 <= agl_ft <= 330:  # 100 m is 328 ft: at position 80 the climb has reached about 90 to 100 m
             raise Fail(f"height in flight {f['agl']}")
-        if f["rpm"] != "3000 rpm" or "250" not in f["winds"] or not f["wind"].startswith("14 km/h") or not f["batt"].startswith("~2h") or "3.90 V" not in f["batts"]:
+        if f["rpm"] != "3000 rpm" or "250" not in f["winds"] or not f["wind"].startswith("14 km/h") or not f["batt"].startswith("~2h") or not re.fullmatch(r"\d+%", f["batts"]):
             raise Fail(f"in flight: rpm {f['rpm']!r}, wind {f['wind']!r} / {f['winds']!r}, battery {f['batt']!r} / {f['batts']!r}")
         if not f["compass"] or not f["speed"].startswith("29 km/h"):
             raise Fail(f"in flight: speed {f['speed']!r}, compass shown {f['compass']}")
@@ -4198,9 +4198,13 @@ def t_ui_flight(v, a):
     p.wait_text("t-lzs", r"ft MSL$")
     p.wait_text("t-wind", r"^unknown$")
     p.wait_text("t-gpss", r"^10 satellites · fix$")
-    p.wait_text("t-batts", r"^4\.00 V · \d+%$")
-    if not st["batt"]["learned"]:
-        p.wait_text("t-batts", r"^4\.00 V · 80%$")
+    # the percentage is the tile's value, or the line under it when the minutes left are the value (no voltage shown)
+    batt_pct = "(p.text('t-batt')+' '+p.text('t-batts')).match(/(\\d+)%/)"
+    p.wait(f"!!{batt_pct}", 10, "battery percentage on the tile")
+    if not st["batt"]["learned"]:  # 4.00 V with 100 % at 4.09 V: 89.9 %, shown to the nearest 5
+        p.wait(f"({batt_pct}||[])[1]==='90'", 10, "4.00 V shown as 90 %")
+    if "V" in p.text("t-batt") + p.text("t-batts"):
+        raise Fail(f"web page: the battery tile still shows a voltage ({p.text('t-batt')!r} / {p.text('t-batts')!r})")
     p.wait_text("t-noise", r"^-60 dBFS$")
     p.wait_text("t-noises", rf"^vario vol {a.volume}%$")
     p.wait_text("t-rpm", r"^(off|\d+ rpm)$")
@@ -4222,7 +4226,7 @@ def t_ui_flight(v, a):
     v.sim(speed=0, vz=1.5)  # not both at once: speed plus climb would be a takeoff
     p.wait_text("t-vario", r"^\+1\.[3-6] m/s$", 20)
     v.sim(vz=0, batt=3.30)
-    p.wait_text("t-batts", r"^3\.30 V · 0%$")
+    p.wait(f"({batt_pct}||[])[1]==='0'", 10, "3.30 V shown as 0 %")
     v.sim(gps="silent")
     p.wait_text("t-gps", r"^no data$")
     p.wait_text("ready-t", r"^GPS not responding$")
@@ -4265,12 +4269,12 @@ def t_ui_actions(v, a):
 
 def ui_actions_body(v, a, p, m):
     p.tab("flight")
-    # Before the flight there is no Mute / Unmute button (the vario is silent on the ground anyway): only Status.
-    if p.js("document.getElementById('b-mute-g')!==null") or p.js("document.getElementById('b-mute').offsetParent!==null"):
-        raise Fail("web page: a Mute / Unmute button is shown before the flight")
+    # Before the flight: Status and the vario button (the in-flight card's own vario button is hidden).
+    if p.js("document.getElementById('b-mute').offsetParent!==null"):
+        raise Fail("web page: the in-flight vario button is shown before the flight")
     ground = p.js("[...document.querySelectorAll('#groundActions button')].map(b=>b.textContent)")
-    if ground != ["Status [.]"]:
-        raise Fail(f"web page: the ground Actions card holds {ground}, expected only Status [.]")
+    if ground != ["Status [.]", "Vario: On [...]"]:  # the test settings: muteUntilFlight off
+        raise Fail(f"web page: the ground Actions card holds {ground}, expected Status [.] and Vario: On [...]")
     m2 = v.mark()
     p.click("#b-status")
     v.expect("SAY", r"^\[high\] ", m2, timeout=5, what="the Status button (the tell-me action)")
@@ -4322,8 +4326,8 @@ def t_ui_pilot(v, a):
         if heads != ["Actions", "Actions"]:
             raise Fail(f"web page: the action cards are headed {heads}, expected Actions on both")
         ground = p.js("[...document.querySelectorAll('#groundActions button')].map(b=>b.textContent)")
-        if ground != ["Status [.]"]:
-            raise Fail(f"web page: the ground Actions card holds {ground}, expected only Status [.]")
+        if ground != ["Status [.]", "Vario: On [...]"]:
+            raise Fail(f"web page: the ground Actions card holds {ground}, expected Status [.] and Vario: On [...]")
         if p.js("document.getElementById('alerts').children.length") != 0:
             raise Fail("web page: an alert shown on the ground with a good battery")
         p.wait_text("t-gps", r"^strong$", 8, "GPS tile: signal quality as the value")
@@ -4338,7 +4342,7 @@ def t_ui_pilot(v, a):
         if p.js("document.getElementById('groundActions').offsetParent!==null"):
             raise Fail("web page: the ground Actions card is still shown in flight")
         flight = p.js("[...document.querySelectorAll('#flightActions button')].map(b=>b.textContent)")
-        if flight != ["Landing support [..]", "Emergency support [\u2014]", "Status [.]", "Mute vario [...]"]:
+        if flight != ["Landing support [..]", "Emergency support [\u2014]", "Status [.]", "Vario: On [...]"]:  # the test settings: muteUntilFlight off
             raise Fail(f"web page: the in-flight Actions card holds {flight} (each button says how many presses of the push button do the same)")
         if p.js("document.getElementById('flightActions').offsetParent===null"):
             raise Fail("web page: the in-flight Actions card is not shown in flight")
@@ -4348,15 +4352,15 @@ def t_ui_pilot(v, a):
         time.sleep(1.5)
         if v.find("SAY", r"^\[high\] .*battery", m):
             raise Fail("the Status button spoke the battery")
-        m = v.mark()
-        p.click("#b-mute")
-        v.expect("SAY", r"\[urgent\] vario_muted$", m, timeout=4, what="Mute button")
-        p.wait_text("b-mute", r"^Unmute vario \[\.\.\.\]$")
-        m = v.mark()
-        p.click("#b-mute")
-        v.expect("SAY", r"\[urgent\] vario_on$", m, timeout=4, what="Unmute button")
-        p.wait_text("b-mute", r"^Mute vario \[\.\.\.\]$")
-        notes.append("flight: the ground card is gone, the in-flight card holds Landing support [..], Emergency support [\u2014], Status [.] and Mute vario [...]; Status speaks; Mute and Unmute work")
+        # the vario button goes round On -> While flying -> Off -> On (back to the test settings)
+        for want, said in (("While flying", "vario_on"), ("Off", "vario_muted"), ("On", "vario_on")):
+            m = v.mark()
+            p.click("#b-mute")
+            v.expect("SAY", rf"\[urgent\] {said}$", m, timeout=4, what=f"Vario button to {want}")
+            p.wait_text("b-mute", rf"^Vario: {want} \[\.\.\.\]$")
+        if v.status()["muted"] or v.settings()["muteUntilFlight"]:
+            raise Fail("the vario button did not end back at On (not muted, muteUntilFlight off)")
+        notes.append("flight: the ground card is gone, the in-flight card holds Landing support [..], Emergency support [\u2014], Status [.] and the vario button; Status speaks; the vario button goes round While flying, Off and On")
 
         def strip():
             return p.js("[...document.querySelectorAll('#alerts .alert')].map(e=>e.className+'|'+e.textContent)")
@@ -4387,7 +4391,7 @@ def t_ui_pilot(v, a):
         txt = p.text("t-batt")
         if not re.search(r"^(~.+m|\d+%)$", txt):
             raise Fail(f"web page: battery tile reads {txt!r}")
-        p.wait_text("t-batts", r"^\d\.\d\d V · \d+%$", 6)
+        p.wait_text("t-batts", r"^(\d+%)?$", 6)  # the percentage under the minutes left, nothing under a percentage
         notes.append(f"battery tile {txt!r}")
 
         # the Background noise tile on request

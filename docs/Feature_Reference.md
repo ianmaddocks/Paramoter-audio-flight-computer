@@ -65,7 +65,7 @@ Takeoff and landing are detected automatically (see *Takeoff and landing* settin
 ### Battery
 How full the battery is, and roughly how long it will last.
 
-For example, `~3 h 20 min`, and under it `3.96 V · 75%`, rounded to 10 minutes and 5% (to the minute and percent under 10). The minutes left are the main value whenever the vario has an estimate (from the discharge it has learned, or the *Runtime on a full battery* setting until then); otherwise the percentage. When the vario is on USB power the tile says `USB`, and while the battery is on charge it says `Charging`. After the charger comes off, the percentage comes down slowly for a few minutes while the battery settles.
+For example, `~3 h 20 min`, and under it `75%`, rounded to 10 minutes and 5% (to the minute and percent under 10). The minutes left are the main value whenever the vario has an estimate (from the discharge it has learned, or the *Runtime on a full battery* setting until then); otherwise the percentage. When the vario is on USB power the tile says `USB`, and while the battery is on charge it says `Charging`. After the charger comes off, the percentage comes down slowly for a few minutes while the battery settles.
 
 The percentage comes from the battery voltage. After the vario has once been run until the battery was flat, it learns the real discharge curve of your battery and the percentage and minutes left become more accurate. See the *Battery* settings.
 
@@ -103,10 +103,14 @@ On a Basic vario a **single press** tells you the height ("Status"), and a **dou
 
 Spoken calls are never muted, only the beeps. (On an Advanced vario the button does more; see Part 2.)
 
-### Mute vario (page button)
-The same as the push button.
+### Vario (page button)
+Shows when the beeps sound, on the ground and in flight. Each tap moves it on:
 
-Tap it to silence the beeps while you chat or hold the vario; tap again (it reads *Unmute vario*) to bring them back.
+- **While flying** (default): beeps only once takeoff has been detected.
+- **Off**: no beeps, the same as three presses of the push button. Switching the vario off and on brings the beeps back.
+- **On**: beeps on the ground too.
+
+While flying and On are the *Mute until flight* setting, and are kept.
 
 ### Full screen
 Hides the browser's bars so the page fills the phone screen.
@@ -116,7 +120,7 @@ Tap **Full screen**, below the Actions card, and the address bar and the phone's
 ### Actions (card)
 The page shows one card of buttons, headed **Actions**, and which one depends on whether you are flying, so only what is useful then is on the screen.
 
-**On the ground:** *Status*. **In flight:** *Status*, *Mute vario* and, on an Advanced vario, *Landing support* and *Emergency support*. *Full screen* sits below the card in both phases.
+**On the ground:** *Status* and *Vario*. **In flight:** *Status*, *Vario* and, on an Advanced vario, *Landing support* and *Emergency support*. *Full screen* sits below the card in both phases.
 
 Each button shows the presses of the push button that do the same: **[.]** one press, **[..]** two, **[...]** three, **[—]** hold.
 
@@ -242,7 +246,7 @@ The master switch for the beeps.
 Turn off to have no beeps and no sink alarm at all. Spoken calls are not affected. Default: On.
 
 ### Mute until flight
-No beeps and no sink alarm until takeoff has been detected, and none again after landing. Spoken calls are not affected. Default: On.
+No beeps and no sink alarm until takeoff has been detected, and none again after landing. Spoken calls are not affected. The *Vario* button on the page changes it too (While flying = on, On = off). Default: On.
 
 ### Climb beeps
 Switch the climb beeps on or off.

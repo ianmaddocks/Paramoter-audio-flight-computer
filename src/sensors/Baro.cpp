@@ -81,11 +81,9 @@ bool Baro::begin(TwoWire& wire) {
 bool Baro::configure() {
   if (!dps_.begin_I2C(DPS310_ADDR, wire_)) return false;
   const int fix = fixTemperatureFault(*wire_);
-  if (fix != tempFix_) {  // logged when it changes, not on every reconnect
+  if (fix != tempFix_) {  // only a failure is logged, and only when it changes, not on every reconnect
     tempFix_ = fix;
-    if (fix == 1) LOGI("BARO", "DPS310 temperature fault fix applied (chip reads ~60 C without it)");
-    else if (fix == 0) LOGI("BARO", "DPS310 temperature fault fix not needed");
-    else LOGW("BARO", "DPS310 temperature fault check failed (I2C)");
+    if (fix < 0) LOGW("BARO", "DPS310 temperature fault check failed (I2C)");
   }
   dps_.configurePressure(DPS310_32HZ, DPS310_8SAMPLES);
   dps_.configureTemperature(DPS310_2HZ, DPS310_2SAMPLES);

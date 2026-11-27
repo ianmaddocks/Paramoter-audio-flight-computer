@@ -315,6 +315,7 @@ void handleStatus() {
   doc["altMsl"] = n.altMslM;
   doc["vario"] = n.varioMs;
   doc["muted"] = app.varioMuted;
+  doc["varioMode"] = varioMode();
 
   // Optional hardware: the page hides what is not fitted, and the sections below are left out.
   JsonObject hwj = doc["hw"].to<JsonObject>();
@@ -646,6 +647,9 @@ void handleAction() {
     actionToggleEmergency();
   } else if (what == "mute") {
     actionToggleMute();
+  } else if (what == "vario") {  // the vario button: mode=0/1/2, or without one the next in While flying, Off, On
+    static const int kNext[] = {2, 0, 1};
+    actionSetVarioMode(server.hasArg("mode") ? server.arg("mode").toInt() : kNext[varioMode()]);
   } else if (what == "tell_me") {
     actionTellMe();
   } else if (what == "reset_flight") {
