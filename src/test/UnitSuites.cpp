@@ -921,6 +921,22 @@ void flightUnitSuite(UnitReport& r) {
   r.check(hold(false, 0, false, 0.0f, 3) == 0, "no speed and no barometer is never still");
   r.check(hold(false, 0, true, 0.5f, 3) == 0, "no trusted speed and a 0.5 m/s climb is not still");
 
+  // MovedCheck: a still GPS reporting 11 m/s while its position wanders a few metres is not moving; 11 m/s with the
+  // position going along is; nothing is confirmed before 3 s of positions
+  {
+    MovedCheck still, going;
+    bool early = false;
+    for (int s = 0; s <= 6; ++s) {
+      const uint32_t ms = 1000 + s * 1000u;
+      still.add(ms, 51.0 + ((s % 2) ? 3e-5 : 0), 1.0, 11.0f);  // jumping about 3 m back and forth
+      going.add(ms, 51.0 + s * 11.0 / 111320.0, 1.0, 11.0f);  // 11 m north each second
+      if (s == 2) early = going.confirms(ms);
+    }
+    r.check(!early, "MovedCheck confirmed a speed after 2 s of positions");
+    r.check(!still.confirms(7000), "MovedCheck believed 11 m/s from a position wandering 3 m");
+    r.check(going.confirms(7000), "MovedCheck did not believe 11 m/s from a position moving 11 m a second");
+  }
+
   // GPS coordinates that cannot be a position are no fix (F5)
   r.check(gpsCoordsValid(51.5, 0.5), "51.5, 0.5 rejected");
   r.check(gpsCoordsValid(-33.9, 151.2) && gpsCoordsValid(40.7, -74.0), "southern / western positions rejected");

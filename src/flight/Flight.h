@@ -8,6 +8,31 @@ struct GpsData;
 enum class FlightEvent : uint8_t { None, Takeoff, Landing, Resumed };
 
 // Fuses baro + GPS altitude, tracks the ground/LZ reference and detects takeoff and landing.
+// On the ground a GPS left still (on a window sill, in a car park) can report a speed of 10 m/s or more for a few seconds,
+// even from a good fix, while the position only wanders back and forth. Real movement takes the position along: over
+// a few seconds the distance covered is close to what the reported speed says. This keeps a second of positions and
+// says whether they bear the speed out.
+class MovedCheck {
+ public:
+  static constexpr uint32_t kWindowMs = 3000;  // distance looked at over this long
+  static constexpr float kMinShare = 0.5f;     // at least this share of speed x time must have been covered
+  void add(uint32_t nowMs, double lat, double lon, float speedMs);
+  // True when the position over the last kWindowMs moved at least kMinShare of what the reported speeds say.
+  // False when there is not yet kWindowMs of positions.
+  bool confirms(uint32_t nowMs) const;
+  void reset() { n_ = 0; }
+
+ private:
+  static constexpr int kSize = 8;  // one a second
+  struct Sample {
+    uint32_t ms;
+    double lat, lon;
+    float speedMs;
+  };
+  Sample s_[kSize];
+  int head_ = 0, n_ = 0;
+};
+
 class Flight {
  public:
   FlightEvent update(uint32_t nowMs, const Baro& baro, const GpsData& gps, NavState& out);
@@ -57,6 +82,7 @@ class Flight {
   bool autoLzValid_ = false;
   double autoLzLat_ = 0, autoLzLon_ = 0;
 
+  MovedCheck moved_;
   uint32_t fastSinceMs_ = 0;
   float courseE_ = 0, courseN_ = 0;
   uint32_t stillSinceMs_ = 0;

@@ -106,11 +106,11 @@ Spoken calls are never muted, only the beeps. (On an Advanced vario the button d
 ### Vario (page button)
 Shows when the beeps sound, on the ground and in flight. Each tap moves it on:
 
-- **Flying** (default): beeps only once takeoff has been detected.
+- **Auto** (default): beeps only once takeoff has been detected.
 - **Off**: no beeps, the same as three presses of the push button. Switching the vario off and on brings the beeps back.
 - **On**: beeps on the ground too.
 
-Flying and On are the *Mute until flight* setting, and are kept.
+Auto and On are the *Mute until flight* setting, and are kept.
 
 ### Full screen
 Hides the browser's bars so the page fills the phone screen.
@@ -246,7 +246,7 @@ The master switch for the beeps.
 Turn off to have no beeps and no sink alarm at all. Spoken calls are not affected. Default: On.
 
 ### Mute until flight
-No beeps and no sink alarm until takeoff has been detected, and none again after landing. Spoken calls are not affected. The *Vario* button on the page changes it too (Flying = on, On = off). Default: On.
+No beeps and no sink alarm until takeoff has been detected, and none again after landing. Spoken calls are not affected. The *Vario* button on the page changes it too (Auto = on, On = off). Default: On.
 
 ### Climb beeps
 Switch the climb beeps on or off.
@@ -463,6 +463,8 @@ How fast you are moving over the ground, as measured by the GPS.
 
 For example, `43 km/h` with `track 90°` under it, which means you are travelling due east. Change the unit in Settings (km/h, mph or knots).
 
+On the ground a speed is only shown once the GPS has a good fix and the position has really moved with it for about 3 seconds. A vario left still can otherwise show a speed from GPS noise.
+
 While you are moving, a small **compass** at the right shows your direction of travel against **absolute north**: a ring with the letters **N, E, S and W** on it (the N in red, at the top) and an arrow inside that turns to your track. The arrow pointing at the N means you are heading north, at the E east, between the S and the W south-west. (The Wind and Landing zone arrows are different: they are relative to your direction of travel.) The arrow is smoothed so it does not jump about, and is hidden when you are standing still.
 
 With a weak GPS signal the speed is unreliable (it can show 40 km/h while standing still), so below 6 satellites or with poor accuracy the tile shows 0 rather than a false number.
@@ -634,7 +636,7 @@ Choose the one you think in; the Ground speed tile follows it. Takeoff and landi
 ### Takeoff ground speed
 The speed at which the vario starts to think you are taking off.
 
-For example, at 15 km/h, your takeoff run has to exceed that. Default: 5 km/h.
+For example, at 15 km/h, your takeoff run has to exceed that. Default: 5 km/h. The speed only counts from a good GPS fix whose position moves with it, and a takeoff also needs the barometer to show the height gain.
 
 ### Takeoff speed held for
 How long that speed must be kept.

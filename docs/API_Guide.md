@@ -69,7 +69,7 @@ Actions (`do=`):
 | `approach` | Starts or cancels landing guidance. |
 | `emergency` | Starts or cancels emergency guidance. |
 | `mute` | Mutes or unmutes the vario sound. |
-| `vario` | The page's vario button: `mode=0` Off, `1` Flying, `2` On; without `mode`, the next in Flying, Off, On. |
+| `vario` | The page's vario button: `mode=0` Off, `1` Auto (beeps while flying), `2` On; without `mode`, the next in Auto, Off, On. |
 | `tell_me` | Speaks the status (the single click of the button). |
 | `reset_flight` | Forgets the flight state (use if it wrongly thinks it is flying). |
 | `lz_here` | Sets the landing zone to the present position (409 without a GPS fix). |

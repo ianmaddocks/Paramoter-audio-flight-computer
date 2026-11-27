@@ -647,7 +647,7 @@ void handleAction() {
     actionToggleEmergency();
   } else if (what == "mute") {
     actionToggleMute();
-  } else if (what == "vario") {  // the vario button: mode=0/1/2, or without one the next in Flying, Off, On
+  } else if (what == "vario") {  // the vario button: mode=0/1/2, or without one the next in Auto, Off, On
     static const int kNext[] = {2, 0, 1};
     actionSetVarioMode(server.hasArg("mode") ? server.arg("mode").toInt() : kNext[varioMode()]);
   } else if (what == "tell_me") {

@@ -19,6 +19,32 @@ constexpr float kMaxDatumJumpM = 200.0f;  // GPS altitude this far from the baro
 constexpr uint32_t kNoSpeedMinHoldMs = 60000;  // steady height without a GPS speed: at least this long before it counts as landed
 }  // namespace
 
+void MovedCheck::add(uint32_t nowMs, double lat, double lon, float speedMs) {
+  if (n_ && nowMs - s_[(head_ + kSize - 1) % kSize].ms < 1000) return;  // one a second
+  s_[head_] = {nowMs, lat, lon, speedMs};
+  head_ = (head_ + 1) % kSize;
+  if (n_ < kSize) ++n_;
+}
+
+bool MovedCheck::confirms(uint32_t nowMs) const {
+  // The newest sample at least kWindowMs old (and not stale), and the mean reported speed since.
+  float sum = 0;
+  int count = 0;
+  for (int i = 1; i <= n_; ++i) {
+    const Sample& a = s_[(head_ + kSize - i) % kSize];
+    const uint32_t age = nowMs - a.ms;
+    if (age > kWindowMs + 3000) break;  // a gap in the positions: not enough to go on
+    sum += a.speedMs;
+    ++count;
+    if (age >= kWindowMs && i > 1) {
+      const Sample& b = s_[(head_ + kSize - 1) % kSize];
+      const float expected = sum / count * (b.ms - a.ms) / 1000.0f;
+      return geo::distanceM(a.lat, a.lon, b.lat, b.lon) >= kMinShare * expected;
+    }
+  }
+  return false;
+}
+
 bool Flight::looksStill(bool speedOk, float speedMs, float landingSpeedMs, bool baroOk, float varioMs, float aglM,
                         float maxAglM) {
   if (speedOk) return speedMs < landingSpeedMs;
@@ -58,6 +84,14 @@ FlightEvent Flight::update(uint32_t now, const Baro& baro, const GpsData& gps, N
     n.speedMs = 0;
   }
   n.gpsGood = n.fix && n.sats >= g_cfg.readyMinSats && n.hdop <= g_cfg.readyMaxHdop && gps.steady;
+  // On the ground a speed is only believed from a good fix (the ready-to-fly satellites and accuracy, no recent jump)
+  // whose position has actually moved with it (MovedCheck); otherwise it counts as standing still. This keeps a still
+  // vario from showing a speed and direction arrows, and from starting a takeoff, on GPS noise. In flight the speed
+  // is used as it comes.
+  if (!flying_) {
+    if (n.fix) moved_.add(now, n.lat, n.lon, gps.speedMs);
+    if (n.speedMs >= 1.0f && (!n.gpsGood || !moved_.confirms(now))) n.speedMs = 0;
+  }
   // A weak fix (indoors, few satellites) can report absurd altitudes (tens of km): only trust GPS
   // altitude from a decent fix, within a believable range, and, once the baro datum is set,
   // close to what the baro implies.
@@ -121,7 +155,8 @@ FlightEvent Flight::update(uint32_t now, const Baro& baro, const GpsData& gps, N
     bool fast = n.gpsGood && n.speedMs >= g_cfg.takeoffSpeedMs;
     if (fast) {
       if (!fastSinceMs_) {
-        fastSinceMs_ = now;
+        // The speed is only believed once the position has moved with it for MovedCheck::kWindowMs: the run started then.
+        fastSinceMs_ = now > MovedCheck::kWindowMs ? now - MovedCheck::kWindowMs : 1;
         courseE_ = courseN_ = 0;
         LOGD("FLT", "takeoff speed reached (%.1f m/s), waiting for height gain", n.speedMs);
       }
@@ -133,7 +168,7 @@ FlightEvent Flight::update(uint32_t now, const Baro& baro, const GpsData& gps, N
     }
     // Pressure altitude only: a bad GPS altitude must not be able to fake a height gain.
     float gain = groundStdValid_ && n.baroOk ? n.altStdM - groundStd_ : groundValid_ ? alt - groundAlt_ : 0.0f;
-    bool gpsTakeoff = fastSinceMs_ && now - fastSinceMs_ >= (uint32_t)g_cfg.takeoffTimeS * 1000 &&
+    bool gpsTakeoff = fastSinceMs_ && now - fastSinceMs_ >= (uint32_t)max<int32_t>(g_cfg.takeoffTimeS * 1000, MovedCheck::kWindowMs + 1000) &&
                       gain >= g_cfg.takeoffGainM;
     bool baroOnlyTakeoff = !n.gpsGood && n.baroOk && gain >= g_cfg.baroTakeoffGainM;
     if (gpsTakeoff || baroOnlyTakeoff) {
