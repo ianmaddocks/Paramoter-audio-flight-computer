@@ -598,7 +598,7 @@ function renderStatus(s,replay){
     }
     const bm=s.batt.min!=null&&s.batt.min>0?(s.batt.min>=60?Math.floor(s.batt.min/60)+' h ':'')+(s.batt.min%60)+' min':null;
     const bs=s.batt.min!=null?(s.batt.min>=60?Math.floor(s.batt.min/60)+'h ':'')+(s.batt.min%60)+'m':null;  // short form for the tile: it must fit a 320 px wide phone
-    txt('t-batt',s.batt.v<2.5?'USB':bs?'~'+bs:s.batt.pct+'%');txt('t-batts',s.batt.v<2.5?'':s.batt.v.toFixed(2)+' V · '+s.batt.pct+'%');
+    txt('t-batt',s.batt.v<2.5?'USB':s.batt.chg?'Charging':bs?'~'+bs:s.batt.pct+'%');txt('t-batts',s.batt.v<2.5?'':s.batt.v.toFixed(2)+' V'+(s.batt.chg?'':' · '+s.batt.pct+'%'));
     setAlerts(s,G,hw,bm);
     if(s.mic){
       txt('t-rpm',!s.mic.ok?'no mic':s.mic.rpm>0?Math.round(s.mic.rpm)+' rpm':'off');

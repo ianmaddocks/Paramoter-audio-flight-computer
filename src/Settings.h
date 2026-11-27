@@ -135,7 +135,8 @@ struct Settings {
   float battCal = 0.999f;
   float battLowV = 3.5f;
   float battCriticalV = 3.3f;  // under this: an urgent call every minute
-  float battFullV = 4.09f;
+  float battFullV = 3.97f;    // settled voltage of a full battery off the charger: shown as 100%
+  float battChargeV = 4.10f;  // at or above this the battery is taken to be on charge
   bool battLearn = true;
   int32_t battRuntimeMin = 360;
 

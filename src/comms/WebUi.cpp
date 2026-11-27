@@ -362,6 +362,7 @@ void handleStatus() {
   int battMin = app.battery.minutesLeftOrUnknown();
   if (battMin >= 0) batt["min"] = battMin;
   batt["learned"] = app.battery.learned();
+  batt["chg"] = app.battery.charging();
 
   if (hw::hasMic()) {
     JsonObject micj = doc["mic"].to<JsonObject>();

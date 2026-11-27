@@ -728,8 +728,8 @@ void batteryUnitSuite(UnitReport& r) {
   r.near(x, 3.0f, 0.001f, "smoothing converges");
 
   // percentage curve: anchor points, never above 100, never below 0, rising with the voltage
-  g_cfg.battFullV = 4.09f;
-  const float pts[][2] = {{4.20f, 100}, {4.09f, 100}, {4.00f, 80}, {3.90f, 65}, {3.80f, 50}, {3.70f, 30}, {3.60f, 12}, {3.50f, 5}, {3.30f, 0}, {3.00f, 0}, {0.0f, 0}};
+  g_cfg.battFullV = 4.20f;  // full = the top of the typical curve: the curve's own points
+  const float pts[][2] = {{4.30f, 100}, {4.20f, 100}, {4.00f, 80}, {3.90f, 65}, {3.80f, 50}, {3.70f, 30}, {3.60f, 12}, {3.50f, 5}, {3.30f, 0}, {3.00f, 0}, {0.0f, 0}};
   for (auto& p : pts) {
     char what[40];
     snprintf(what, sizeof what, "curve at %.2f V", p[0]);
@@ -743,12 +743,12 @@ void batteryUnitSuite(UnitReport& r) {
     prev = pc;
   }
   r.check(mono, "the curve is not monotonic or leaves 0..100");
-  g_cfg.battFullV = 4.15f;
-  r.near(batteryCurvePct(4.15f), 100, 0.6f, "full voltage setting moves the 100 % point up");
-  r.near(batteryCurvePct(4.10f), 93.3f, 0.6f, "and the curve between it and 4.00 V follows");
-  g_cfg.battFullV = 3.95f;  // below 4.01 V the 100 % point stays at 4.01 V
-  r.near(batteryCurvePct(4.01f), 100, 0.6f, "full voltage setting under 4.01 V is taken as 4.01 V");
-  r.check(batteryCurvePct(3.99f) < 100, "full voltage setting under 4.01 V made 3.99 V read 100 %%");
+  // the full voltage setting (a full battery off the charger) is 100 %, and the curve below it is rescaled to match
+  g_cfg.battFullV = 3.97f;
+  r.near(batteryCurvePct(3.97f), 100, 0.6f, "the full voltage setting reads 100 %%");
+  r.near(batteryCurvePct(4.10f), 100, 0.6f, "above the full voltage setting reads 100 %%");
+  r.near(batteryCurvePct(3.90f), 86.1f, 0.6f, "below the full voltage the typical curve, rescaled");
+  r.near(batteryCurvePct(3.30f), 0, 0.6f, "3.30 V stays 0 %%");
   g_cfg.battFullV = 4.09f;
 
   // the low-battery call: after 10 s under the threshold, once, again after 5 minutes; none from USB (< 2.5 V),
