@@ -4352,15 +4352,15 @@ def t_ui_pilot(v, a):
         time.sleep(1.5)
         if v.find("SAY", r"^\[high\] .*battery", m):
             raise Fail("the Status button spoke the battery")
-        # the vario button goes round On -> While flying -> Off -> On (back to the test settings)
-        for want, said in (("While flying", "vario_on"), ("Off", "vario_muted"), ("On", "vario_on")):
+        # the vario button goes round On -> Flying -> Off -> On (back to the test settings)
+        for want, said in (("Flying", "vario_on"), ("Off", "vario_muted"), ("On", "vario_on")):
             m = v.mark()
             p.click("#b-mute")
             v.expect("SAY", rf"\[urgent\] {said}$", m, timeout=4, what=f"Vario button to {want}")
             p.wait_text("b-mute", rf"^Vario: {want} \[\.\.\.\]$")
         if v.status()["muted"] or v.settings()["muteUntilFlight"]:
             raise Fail("the vario button did not end back at On (not muted, muteUntilFlight off)")
-        notes.append("flight: the ground card is gone, the in-flight card holds Landing support [..], Emergency support [\u2014], Status [.] and the vario button; Status speaks; the vario button goes round While flying, Off and On")
+        notes.append("flight: the ground card is gone, the in-flight card holds Landing support [..], Emergency support [\u2014], Status [.] and the vario button; Status speaks; the vario button goes round Flying, Off and On")
 
         def strip():
             return p.js("[...document.querySelectorAll('#alerts .alert')].map(e=>e.className+'|'+e.textContent)")

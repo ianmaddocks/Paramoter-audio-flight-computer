@@ -311,8 +311,8 @@ void actionToggleMute() {
   speech::say(Priority::Urgent, app.varioMuted ? "vario_muted" : "vario_on");
 }
 
-// The vario button on the page: Off (muted), While flying (the "mute until flight" setting on) or On (beeps on the ground
-// too). While flying and On are the setting and are kept; Off is the mute, which a restart clears, so the vario is never
+// The vario button on the page: Off (muted), Flying (the "mute until flight" setting on) or On (beeps on the ground
+// too). Flying and On are the setting and are kept; Off is the mute, which a restart clears, so the vario is never
 // left silent from one day to the next.
 int varioMode() { return app.varioMuted ? 0 : g_cfg.muteUntilFlight ? 1 : 2; }
 

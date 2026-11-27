@@ -106,11 +106,11 @@ Spoken calls are never muted, only the beeps. (On an Advanced vario the button d
 ### Vario (page button)
 Shows when the beeps sound, on the ground and in flight. Each tap moves it on:
 
-- **While flying** (default): beeps only once takeoff has been detected.
+- **Flying** (default): beeps only once takeoff has been detected.
 - **Off**: no beeps, the same as three presses of the push button. Switching the vario off and on brings the beeps back.
 - **On**: beeps on the ground too.
 
-While flying and On are the *Mute until flight* setting, and are kept.
+Flying and On are the *Mute until flight* setting, and are kept.
 
 ### Full screen
 Hides the browser's bars so the page fills the phone screen.
@@ -246,7 +246,7 @@ The master switch for the beeps.
 Turn off to have no beeps and no sink alarm at all. Spoken calls are not affected. Default: On.
 
 ### Mute until flight
-No beeps and no sink alarm until takeoff has been detected, and none again after landing. Spoken calls are not affected. The *Vario* button on the page changes it too (While flying = on, On = off). Default: On.
+No beeps and no sink alarm until takeoff has been detected, and none again after landing. Spoken calls are not affected. The *Vario* button on the page changes it too (Flying = on, On = off). Default: On.
 
 ### Climb beeps
 Switch the climb beeps on or off.

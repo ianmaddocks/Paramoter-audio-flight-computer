@@ -195,11 +195,11 @@ R"HTML(
 <button data-a="approach" id="b-approach" class="needgps">Landing support [..]</button>
 <button data-a="emergency" id="b-emergency" class="dng needgps">Emergency support [—]</button>
 <button data-a="tell_me" id="b-tell">Status [.]</button>
-<button data-a="vario" id="b-mute" class="b-vmode">Vario: While flying [...]</button>
+<button data-a="vario" id="b-mute" class="b-vmode">Vario: Flying [...]</button>
 </div></section>
 <section class="card groundonly" id="groundActions"><h2>Actions</h2><div class="btns">
 <button data-a="tell_me" id="b-status">Status [.]</button>
-<button data-a="vario" id="b-vmode" class="b-vmode">Vario: While flying [...]</button>
+<button data-a="vario" id="b-vmode" class="b-vmode">Vario: Flying [...]</button>
 </div></section>
 <div class="btns"><button type="button" id="b-fs" class="wide" hidden>Full screen</button></div>
 <section class="tiles more" id="tilesMore">
@@ -567,7 +567,7 @@ function renderStatus(s,replay){
     txt('t-flight',s.flying?fT(s.flightTime):s.flights>0?'Landed':'Ready');
     txt('t-ftime',s.flying?'Flying'+(s.logging?' · logging':''):s.flights>0&&s.flightTime?'last flight '+fT(s.flightTime):'');
     $('#b-approach').classList.toggle('on',s.mode=='approach');$('#b-emergency').classList.toggle('on',s.mode=='emergency');
-    {const vm=s.varioMode!=null?s.varioMode:s.muted?0:1;document.querySelectorAll('.b-vmode').forEach(b=>{b.textContent='Vario: '+['Off','While flying','On'][vm]+' [...]';b.classList.toggle('on',vm===0)})}
+    {const vm=s.varioMode!=null?s.varioMode:s.muted?0:1;document.querySelectorAll('.b-vmode').forEach(b=>{b.textContent='Vario: '+['Off','Flying','On'][vm]+' [...]';b.classList.toggle('on',vm===0)})}
     // Directions are arrows relative to the way the pilot is travelling (up = straight ahead) once the GPS
     // gives a direction of travel; the compass degrees move to the line under the value. Standing still
     // there is no direction of travel: the degrees stay as the value.
