@@ -596,9 +596,11 @@ function renderStatus(s,replay){
       txt('ready-t',s.ready?'Ready to fly':s.notReady);
       txt('ready-s',hw.gps?G.sats+' / '+s.minSats+' satellites':'');
     }
-    const bm=s.batt.min!=null&&s.batt.min>0?(s.batt.min>=60?Math.floor(s.batt.min/60)+' h ':'')+(s.batt.min%60)+' min':null;
-    const bs=s.batt.min!=null?(s.batt.min>=60?Math.floor(s.batt.min/60)+'h ':'')+(s.batt.min%60)+'m':null;  // short form for the tile: it must fit a 320 px wide phone
-    txt('t-batt',s.batt.v<2.5?'USB':s.batt.chg?'Charging':bs?'~'+bs:s.batt.pct+'%');txt('t-batts',s.batt.v<2.5?'':s.batt.v.toFixed(2)+' V'+(s.batt.chg?'':' · '+s.batt.pct+'%'));
+    // Shown to the nearest 10 min and 5 % (the estimate is no finer than that); near empty, to the minute and percent.
+    const rm=s.batt.min!=null?(s.batt.min<10?s.batt.min:Math.round(s.batt.min/10)*10):null,rp=s.batt.pct<10?s.batt.pct:Math.round(s.batt.pct/5)*5;
+    const bm=rm!=null&&rm>0?(rm>=60?Math.floor(rm/60)+' h ':'')+(rm%60)+' min':null;
+    const bs=rm!=null?(rm>=60?Math.floor(rm/60)+'h ':'')+(rm%60)+'m':null;  // short form for the tile: it must fit a 320 px wide phone
+    txt('t-batt',s.batt.v<2.5?'USB':s.batt.chg?'Charging':bs?'~'+bs:rp+'%');txt('t-batts',s.batt.v<2.5?'':s.batt.v.toFixed(2)+' V'+(s.batt.chg?'':' · '+rp+'%'));
     setAlerts(s,G,hw,bm);
     if(s.mic){
       txt('t-rpm',!s.mic.ok?'no mic':s.mic.rpm>0?Math.round(s.mic.rpm)+' rpm':'off');
