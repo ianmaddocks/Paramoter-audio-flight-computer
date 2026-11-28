@@ -194,6 +194,7 @@ FlightEvent Flight::update(uint32_t now, const Baro& baro, const GpsData& gps, N
     n.lzLon = autoLzLon_;
     n.lzElevM = groundAlt_;
   }
+  n.aglOk = g_cfg.lzMode == LZ_MANUAL || groundValid_;
   n.aglM = (g_cfg.lzMode == LZ_MANUAL || groundValid_) ? alt - n.lzElevM : 0.0f;
 
   if (flying_ && ev == FlightEvent::None) {

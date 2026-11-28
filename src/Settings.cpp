@@ -145,6 +145,7 @@ const Field kFields[] = {
     I(bleRateHz, "Bluetooth", "Vario sentences ($LK8EX1, $LXWP0) rate", "Hz", 1, 10),
     B(bleGps, "Bluetooth", "Send pseudo-GPS ($GPGGA, $GPRMC)"),
     I(bleGpsRateHz, "Bluetooth", "Pseudo-GPS rate", "Hz", 1, 10),
+    I(bleWatchRateHz, "Bluetooth", "Watch data rate", "Hz", 1, 10),
 
     SR(wifiSsid, "Wi-Fi", "Network name"),
     SR(wifiPass, "Wi-Fi", "Password (8+ chars, blank = open)"),

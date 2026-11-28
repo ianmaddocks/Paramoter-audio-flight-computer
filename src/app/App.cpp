@@ -439,6 +439,9 @@ void appLoop() {
   trace::memCheck("flight logic");
 
   app.ble.update(app.nav, app.gpsData, app.battery.percent(), app.logger.active());
+  app.ble.sendWatch(app.nav, app.wind, app.battery.percent(), varioMode());
+  const int watchMode = app.ble.takeVarioModeRequest();
+  if (watchMode >= 0 && watchMode != varioMode()) actionSetVarioMode(watchMode);
   trace::memCheck("bluetooth");
   webui::update();
   trace::memCheck("web server");

@@ -24,6 +24,7 @@ struct NavState {
 
   float altMslM = 0.0f;
   float aglM = 0.0f;
+  bool aglOk = false;  // the ground elevation behind aglM is known (without it aglM reads 0)
 
   bool lzValid = false;
   double lzLat = 0.0;

@@ -119,6 +119,7 @@ struct Settings {
   int32_t bleRateHz = 5;
   bool bleGps = true;
   int32_t bleGpsRateHz = 1;
+  int32_t bleWatchRateHz = 5;
 
   char wifiSsid[33] = "";
   char wifiPass[65] = "";

@@ -2,9 +2,13 @@
 
 #include <NimBLEDevice.h>
 
+#include <atomic>
+
 #include "Log.h"
 #include "Settings.h"
 #include "Version.h"
+#include "comms/WatchPacket.h"
+#include "flight/Wind.h"
 #include "Hardware.h"
 #include "sensors/GpsData.h"
 
@@ -16,6 +20,19 @@ const char* kNusTx = "6E400003-B5A3-F393-E0A9-E50E24DCCA9E";
 const char* kDeviceInfoService = "180A";
 const char* kManufacturerChar = "2A29";
 const char* kModelChar = "2A24";
+const char* kWatchService = "7A1E0001-5D3B-4C8E-9F21-6B0A2D9C4E10";
+const char* kWatchData = "7A1E0002-5D3B-4C8E-9F21-6B0A2D9C4E10";     // notify: WatchPacket.h
+const char* kWatchCommand = "7A1E0003-5D3B-4C8E-9F21-6B0A2D9C4E10";  // write: {1, vario mode}
+
+// Written from the Bluetooth task, acted on by the main loop.
+std::atomic<int> varioModeRequest{-1};
+
+class WatchCommandCallbacks : public NimBLECharacteristicCallbacks {
+  void onWrite(NimBLECharacteristic* c) override {
+    const std::string v = c->getValue();
+    if (v.size() == 2 && v[0] == 1 && (uint8_t)v[1] <= 2) varioModeRequest = v[1];
+  }
+};
 
 constexpr uint16_t kDefaultMtu = 23;
 constexpr uint16_t kAttOverhead = 3;
@@ -84,6 +101,8 @@ void BleFeed::begin() {
   info->createCharacteristic(kModelChar, NIMBLE_PROPERTY::READ)->setValue(model);
   info->start();
 
+  beginWatchService();
+
   NimBLEAdvertising* adv = NimBLEDevice::getAdvertising();
   adv->addServiceUUID(kNusService);
   NimBLEAdvertisementData scanResp;
@@ -92,6 +111,43 @@ void BleFeed::begin() {
   adv->start();
   LOGI("BLE", "advertising as \"%s\"", settings::bleName());
 }
+
+void BleFeed::beginWatchService() {
+  NimBLEService* watch = server_->createService(kWatchService);
+  watchData_ = watch->createCharacteristic(kWatchData, NIMBLE_PROPERTY::NOTIFY);
+  watch->createCharacteristic(kWatchCommand, NIMBLE_PROPERTY::WRITE)->setCallbacks(new WatchCommandCallbacks());
+  watch->start();
+}
+
+void BleFeed::sendWatch(const NavState& nav, const Wind& wind, int batteryPct, int varioMode) {
+  if (!watchData_ || nav.ms - lastWatchMs_ < 1000u / constrain(g_cfg.bleWatchRateHz, 1, 10)) return;
+  lastWatchMs_ = nav.ms;
+  if (watchData_->getSubscribedCount() == 0) return;
+
+  watchpacket::Data d;
+  if (nav.baroOk) d.flags |= watchpacket::BaroOk;
+  if (nav.baroOk && nav.aglOk) d.flags |= watchpacket::AglOk;
+  if (nav.flying) d.flags |= watchpacket::Flying;
+  if (wind.valid()) d.flags |= watchpacket::WindOk;
+  if (nav.speedOk) d.flags |= watchpacket::SpeedOk;
+  d.seq = watchSeq_++;
+  d.batteryPct = constrain(batteryPct, 0, 100);
+  d.varioMode = varioMode;
+  d.aglM = nav.aglM;
+  d.varioMs = nav.varioMs;
+  d.flightTimeS = nav.flightTimeS;
+  d.windFromDeg = wind.fromDeg();
+  d.windMs = wind.speedMs();
+  d.speedMs = nav.speedMs;
+  d.trackDeg = nav.trackDeg;
+
+  uint8_t buf[watchpacket::kSize];
+  watchpacket::pack(d, buf);
+  watchData_->setValue(buf, sizeof(buf));
+  watchData_->notify();
+}
+
+int BleFeed::takeVarioModeRequest() { return varioModeRequest.exchange(-1); }
 
 int BleFeed::clients() const { return server_ ? server_->getConnectedCount() : 0; }
 
