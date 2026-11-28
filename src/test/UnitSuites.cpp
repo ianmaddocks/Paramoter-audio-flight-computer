@@ -728,27 +728,50 @@ void batteryUnitSuite(UnitReport& r) {
   r.near(x, 3.0f, 0.001f, "smoothing converges");
 
   // percentage curve: anchor points, never above 100, never below 0, rising with the voltage
-  g_cfg.battFullV = 4.20f;  // full = the top of the typical curve: the curve's own points
-  const float pts[][2] = {{4.30f, 100}, {4.20f, 100}, {4.00f, 80}, {3.90f, 65}, {3.80f, 50}, {3.70f, 30}, {3.60f, 12}, {3.50f, 5}, {3.30f, 0}, {3.00f, 0}, {0.0f, 0}};
-  for (auto& p : pts) {
-    char what[40];
-    snprintf(what, sizeof what, "curve at %.2f V", p[0]);
-    r.near(batteryCurvePct(p[0]), p[1], 0.6f, what);
+  {  // the minutes-left table before anything is learned: the measured curve, empty at 3.00 V
+    g_cfg.battRunMin = 265;
+    static BatteryLearner t;
+    t = BatteryLearner();
+    t.begin(false);
+    const float pts[][2] = {{4.20f, 265}, {4.10f, 265}, {4.00f, 255}, {3.90f, 185}, {3.80f, 125}, {3.775f, 105},
+                            {3.70f, 65},  {3.60f, 45},  {3.50f, 28},  {3.30f, 8},   {3.00f, 0},   {2.90f, 0}};
+    for (auto& p : pts) {
+      char what[40];
+      snprintf(what, sizeof(what), "minutes left at %.3f V", p[0]);
+      r.near(t.minutesAt(p[0]), p[1], 0.6f, what);
+    }
+    float last = 1000;
+    bool falling = true;
+    for (float v = 4.20f; v > 2.99f; v -= 0.01f) {
+      float m = t.minutesAt(v);
+      if (m > last + 0.01f) falling = false;
+      last = m;
+    }
+    r.check(falling, "minutes left rise as the voltage falls");
+    g_cfg.battRunMin = 530;
+    t = BatteryLearner();
+    t.begin(false);
+    r.near(t.minutesAt(3.80f), 250, 0.6f, "twice the runtime setting, twice the minutes");
+    g_cfg.battRunMin = 265;
   }
-  float prev = -1;
-  bool mono = true;
-  for (float v = 3.0f; v <= 4.3f; v += 0.01f) {
-    float pc = batteryCurvePct(v);
-    if (pc < prev - 1e-3f || pc < 0 || pc > 100.0001f) mono = false;
-    prev = pc;
+  {  // the shown voltage: down from "full" slowly after the charger, then down at once and never up
+    BatteryShown sh;
+    sh.step(4.17f, true, 3.97f);
+    r.near(sh.volts, 4.17f, 1e-4f, "on charge the reading is shown");
+    for (int i = 0; i < 60; ++i) sh.step(3.90f, false, 3.97f);
+    r.near(sh.volts, 3.96f, 1e-3f, "a minute off the charger: down 0.01 V from full");
+    for (int i = 0; i < 600; ++i) sh.step(3.90f, false, 3.97f);
+    r.near(sh.volts, 3.90f, 1e-4f, "it meets the reading");
+    sh.step(3.70f, false, 3.97f);
+    r.near(sh.volts, 3.70f, 1e-4f, "after settling a fall is shown at once");
+    sh.step(3.74f, false, 3.97f);
+    r.near(sh.volts, 3.70f, 1e-4f, "a recovery is not shown");
+    sh.step(3.80f, false, 3.97f);
+    r.near(sh.volts, 3.80f, 1e-4f, "a rise too big for a recovery is shown");
+    sh.step(4.17f, true, 3.97f);
+    sh.step(4.08f, false, 3.97f);
+    r.near(sh.volts, 3.97f, 1e-4f, "a high reading just off the charger stays at full");
   }
-  r.check(mono, "the curve is not monotonic or leaves 0..100");
-  // the full voltage setting (a full battery off the charger) is 100 %, and the curve below it is rescaled to match
-  g_cfg.battFullV = 3.97f;
-  r.near(batteryCurvePct(3.97f), 100, 0.6f, "the full voltage setting reads 100 %%");
-  r.near(batteryCurvePct(4.10f), 100, 0.6f, "above the full voltage setting reads 100 %%");
-  r.near(batteryCurvePct(3.90f), 86.1f, 0.6f, "below the full voltage the typical curve, rescaled");
-  r.near(batteryCurvePct(3.30f), 0, 0.6f, "3.30 V stays 0 %%");
   g_cfg.battFullV = 4.09f;
 
   // the low-battery call: after 10 s under the threshold, once, again after 5 minutes; none from USB (< 2.5 V),

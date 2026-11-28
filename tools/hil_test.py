@@ -555,7 +555,7 @@ TEST_SETTINGS = dict(
     takeoffSpeedMs=4.0, takeoffTimeS=3, takeoffGainM=5.0, baroTakeoffGainM=15.0,
     groundHoldVarioMs=0.5, landingSpeedMs=1.4, landingTimeS=5,
     lzMode=0, windManual=False, readyMinSats=6, readyMaxHdop=2.0, guidanceUpdateS=20, emergencyUpdateS=30,
-    onCourseDeg=15, offHeadingDeg=30, battLowV=3.5, battFullV=4.09, battRuntimeMin=360,
+    onCourseDeg=15, offHeadingDeg=30, battLowV=3.5, battFullV=4.09, battRunMin=265,
     igcEnabled=True, igcPreS=20, igcQnhAlt=True, gpsMode=1,
     rpmPulsesPerRev=1.0, rpmMin=1200, rpmMax=10000, rpmMinConfidence=3.0, spectrumEnabled=True,
 )
@@ -3511,11 +3511,11 @@ def t_guidance(v, a):
 
 
 def t_battery(v, a):
-    """Battery percentage curve, minutes left and the low-battery call."""
+    """Battery percentage and minutes left from the table, and the low-battery call."""
     reset(v, baro="on", alt=GROUND_M, vz=0)
     learned = None
     mins = []
-    for volts, pct in ((4.20, 100), (4.09, 100), (4.00, 80), (3.80, 50), (3.60, 12), (3.30, 0)):
+    for volts, pct in ((4.20, 100), (4.09, 100), (4.00, 96), (3.80, 47), (3.60, 17), (3.00, 0)):
         v.sim(batt=volts)
         m = v.mark()
         _, mm = v.expect("BAT", rf"v={volts:.3f} pct=(\d+) min=(-?\d+) learned=(\d)", m, timeout=6)
@@ -3523,9 +3523,10 @@ def t_battery(v, a):
         if not learned:
             near(mm.group(1), pct, 1, f"percentage at {volts} V")
         mins.append(int(mm.group(2)))
-    if -1 in mins:
+    known = [x for x in mins if x != -1]  # -1 at 4.20 V: shown as charging
+    if len(known) < len(mins) - 1:
         mins_note = "minutes left unknown (real battery charging or absent)"
-    elif any(b > a_ for a_, b in zip(mins, mins[1:])) or mins[0] <= 0 or (not learned and mins[-1] != 0):
+    elif any(b > a_ for a_, b in zip(known, known[1:])) or known[0] <= 0 or (not learned and known[-1] != 0):
         raise Fail(f"minutes left should fall to 0 with voltage: {mins}")
     else:
         mins_note = f"minutes {mins}"
@@ -3549,15 +3550,15 @@ def t_battery_learner(v, a):
     _, mm = v.expect("BATL", r"selftest default410=([\d.]+) learned=(\d) m410=([\d.]+) m375=([\d.]+) "
                      r"left375=(-?\d+) m410b=([\d.]+) charging=(-?\d+) flatboot=(\d)", m, timeout=15)
     d410, learned, m410, m375, left375, m410b, charging, flatboot = mm.groups()
-    near(d410, 360, 1, "minutes at 4.10 V before learning (runtime setting)")
+    near(d410, 265, 1, "minutes at 4.10 V before learning (runtime setting)")
     near(learned, 1, 0, "learned flag after a full discharge")
-    near(m410, 234.2, 1.5, "learned minutes at 4.10 V after a 4 h discharge")
-    near(m375, 117.5, 1.5, "learned minutes at 3.75 V")
-    near(left375, 59, 3, "minutes left at 3.75 V in a discharge running twice as fast")
-    near(m410b, 199.4, 1.5, "minutes at 4.10 V after blending in a 2 h discharge")
+    near(m410, 231.6, 1.5, "learned minutes at 4.10 V after a 4 h discharge")
+    near(m375, 157.9, 1.5, "learned minutes at 3.75 V")
+    near(left375, 158, 2, "minutes left at 3.75 V in a faster discharge: still the table's figure")
+    near(m410b, 196.9, 1.5, "minutes at 4.10 V after blending in a 2 h discharge")
     near(charging, -1, 0, "minutes left while charging (unknown)")
     near(flatboot, 1, 0, "a run that ended flat counts when the vario starts again still low (on charge)")
-    return f"4 h run -> {m410} min at 4.10 V, pace-scaled {left375} min, blended {m410b}, charging unknown"
+    return f"4 h run -> {m410} min at 4.10 V, left at 3.75 V {left375} min, blended {m410b}, charging unknown"
 
 
 def t_speech(v, a):
@@ -4201,8 +4202,8 @@ def t_ui_flight(v, a):
     # the percentage is the tile's value, or the line under it when the minutes left are the value (no voltage shown)
     batt_pct = "(p.text('t-batt')+' '+p.text('t-batts')).match(/(\\d+)%/)"
     p.wait(f"!!{batt_pct}", 10, "battery percentage on the tile")
-    if not st["batt"]["learned"]:  # 4.00 V with 100 % at 4.09 V: 89.9 %, shown to the nearest 5
-        p.wait(f"({batt_pct}||[])[1]==='90'", 10, "4.00 V shown as 90 %")
+    if not st["batt"]["learned"]:  # 4.00 V with 100 % at 4.09 V: 96 %, shown to the nearest 5
+        p.wait(f"({batt_pct}||[])[1]==='95'", 10, "4.00 V shown as 95 %")
     if "V" in p.text("t-batt") + p.text("t-batts"):
         raise Fail(f"web page: the battery tile still shows a voltage ({p.text('t-batt')!r} / {p.text('t-batts')!r})")
     p.wait_text("t-noise", r"^-60 dBFS$")
@@ -4225,8 +4226,8 @@ def t_ui_flight(v, a):
     p.wait_text("t-speedv", r"^43 km/h$", 8, "12 m/s shown in km/h")
     v.sim(speed=0, vz=1.5)  # not both at once: speed plus climb would be a takeoff
     p.wait_text("t-vario", r"^\+1\.[3-6] m/s$", 20)
-    v.sim(vz=0, batt=3.30)
-    p.wait(f"({batt_pct}||[])[1]==='0'", 10, "3.30 V shown as 0 %")
+    v.sim(vz=0, batt=3.00)
+    p.wait(f"({batt_pct}||[])[1]==='0'", 10, "3.00 V shown as 0 %")
     v.sim(gps="silent")
     p.wait_text("t-gps", r"^no data$")
     p.wait_text("ready-t", r"^GPS not responding$")

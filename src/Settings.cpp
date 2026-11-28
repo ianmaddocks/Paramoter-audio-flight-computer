@@ -159,8 +159,8 @@ const Field kFields[] = {
     FL(battCriticalV, "Battery", "Critical battery warning", "V", 3.0f, 3.9f),
     FL(battFullV, "Battery", "Voltage shown as 100% (off the charger)", "V", 3.85f, 4.25f),
     FL(battChargeV, "Battery", "Shown as charging above", "V", 3.95f, 4.30f),
-    B(battLearn, "Battery", "Learn discharge to estimate minutes left and refine %"),
-    I(battRuntimeMin, "Battery", "Runtime on a full battery, used until learned", "min", 30, 1440),
+    B(battLearn, "Battery", "Estimate minutes left, and learn from each full discharge"),
+    I(battRunMin, "Battery", "Runtime on a full battery, used until learned", "min", 30, 1440),
 
     B(igcEnabled, "Logging", "Record IGC flight logs"),
     B(igcQnhAlt, "Logging", "IGC pressure altitude referenced to GPS (off = true 1013 hPa, can be negative)"),

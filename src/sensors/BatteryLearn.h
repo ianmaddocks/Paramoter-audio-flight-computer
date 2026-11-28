@@ -4,19 +4,18 @@
 // Learns how long the battery lasts from how it has actually discharged, so the vario can say
 // how many minutes are left and have its percentage follow the real curve.
 //
-// The battery voltage is divided into "edges" every 50 mV (4.10 V down to 3.30 V). While the
-// vario runs on the battery it notes how many powered-on seconds pass as each edge is crossed
-// going down. When a discharge ends in the vario dying (the next start-up finds the battery
-// recharged, and the last voltage seen was low) every crossing becomes a measurement: "from this
-// voltage the battery lasted N more minutes". Measurements are blended into a table stored in
-// NVS (survives firmware and filesystem updates). Until a full discharge has been seen, a typical
-// curve scaled by the "runtime when full" setting is used.
+// The battery voltage is divided into "edges" every 50 mV (4.10 V down to 3.00 V, which counts as
+// empty). While the vario runs on the battery it notes how many powered-on seconds pass as each edge
+// is crossed going down. When a discharge has run the battery down (3.35 V or lower) every crossing
+// becomes a measurement at the next start-up: "from this voltage the battery lasted N more minutes".
+// Measurements are blended into a table stored in NVS (survives firmware and filesystem updates).
+// Until then a measured curve of the vario's battery, scaled by the "runtime when full" setting, is used.
 //
 // Flash writes are kept low: the in-progress discharge is saved on each edge crossing and every
 // five minutes, the learned table only when a discharge finishes.
 class BatteryLearner {
  public:
-  static constexpr int kEdges = 17;
+  static constexpr int kEdges = 23;
 
   // persist = false keeps everything in RAM (used by the test build's self-test).
   void begin(bool persist = true);
@@ -24,9 +23,9 @@ class BatteryLearner {
 
   // True once at least one measured discharge has been blended into the table.
   bool learned() const { return learnedMask_ != 0; }
-  // Minutes of battery left at this voltage by the table alone.
+  // Minutes of battery left at this voltage, down to 3.00 V, by the table.
   float minutesAt(float volts) const;
-  // Minutes left now: the table, scaled by how fast this discharge is going. -1 = unknown
+  // Minutes left now by the table (not rescaled during a discharge: that made the figure jump). -1 = unknown
   // (charging, or not on battery).
   int minutesLeft(float volts) const;
 #if PV_TEST
@@ -44,7 +43,6 @@ class BatteryLearner {
   void resetSession();
   void finishSession(bool died);
   int lowestEdge() const;   // deepest edge crossed this session, -1 = none
-  int firstEdge() const;    // first edge crossed this session, -1 = none
 
   float table_[kEdges] = {};
   uint32_t learnedMask_ = 0;  // bit i set: table_[i] holds a measurement

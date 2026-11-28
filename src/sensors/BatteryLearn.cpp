@@ -5,18 +5,20 @@
 
 #include "Log.h"
 #include "Settings.h"
-#include "sensors/Battery.h"
 
 namespace {
 constexpr uint32_t kNone = 0xFFFFFFFFu;
-constexpr uint32_t kTableMagic = 0x42544C31;    // "BTL1"
-constexpr uint32_t kSessionMagic = 0x42535331;  // "BSS1"
+constexpr uint32_t kTableMagic = 0x42544C32;    // "BTL2": minutes down to 3.00 V
+constexpr uint32_t kSessionMagic = 0x42535332;  // "BSS2"
 constexpr uint32_t kSaveEveryS = 300;
 constexpr float kRechargedRiseV = 0.06f;   // voltage this far above the deepest edge = recharged
-constexpr uint32_t kDiedBelowMv = 3600;    // last voltage seen at or below this = battery ran down
-constexpr uint32_t kFlatMv = 3350;         // at or below this the run counts at the next start-up, recharged or not
-constexpr uint32_t kDeathLagS = 150;       // the last save is on average this long before the end
+constexpr uint32_t kFlatMv = 3350;         // last voltage seen at or below this = the battery was run down
 constexpr float kBlend = 0.3f;             // weight of a new measurement
+
+// Minutes left down to 3.00 V at each edge, 4.10 V first: the average of three measured discharges of the vario's own
+// battery (26 to 28 Nov 2026, 7 to 24 C), which ran 4 to 4 3/4 hours.
+constexpr float kMeasured[BatteryLearner::kEdges] = {265, 262, 255, 210, 185, 160, 125, 85, 65, 50, 45, 36,
+                                                     28,  20,  13,  10,  8,   6,   4,   2,  1,  0,  0};
 
 struct TableBlob {
   uint32_t magic;
@@ -40,12 +42,13 @@ void BatteryLearner::begin(bool persist) {
   loadSession();
 }
 
-// Typical LiPo curve scaled to the configured full-battery runtime: used for edges with no
-// measurement yet.
+// The measured curve, scaled to the configured full-battery runtime: used for edges with no measurement of this vario's
+// own yet.
 void BatteryLearner::fillDefaults() {
+  const float scale = (float)g_cfg.battRunMin / kMeasured[0];
   for (int i = 0; i < kEdges; ++i) {
     if (learnedMask_ & (1u << i)) continue;
-    table_[i] = batteryCurvePct(edgeV(i)) / 100.0f * (float)g_cfg.battRuntimeMin;
+    table_[i] = kMeasured[i] * scale;
   }
   enforceMonotonic();
 }
@@ -124,18 +127,13 @@ int BatteryLearner::lowestEdge() const {
   return -1;
 }
 
-int BatteryLearner::firstEdge() const {
-  for (int i = 0; i < kEdges; ++i) {
-    if (cross_[i] != kNone) return i;
-  }
-  return -1;
-}
-
-// The previous discharge is over (battery recharged). If it ran the battery down, every edge it
-// crossed tells how long the battery lasted from that voltage.
+// The previous discharge is over (battery recharged). If it ran the battery down, every edge it crossed tells how long
+// the battery lasted from that voltage down to 3.00 V (the last edge). A run that ended a little above that is carried
+// on by what the table says was left.
 void BatteryLearner::finishSession(bool died) {
   if (!died) return;
-  uint32_t endS = sessionS_ + kDeathLagS;
+  uint32_t endS = cross_[kEdges - 1];
+  if (endS == kNone) endS = sessionS_ + (uint32_t)(minutesAt(lastMv_ / 1000.0f) * 60.0f);
   int used = 0;
   for (int i = 0; i < kEdges; ++i) {
     if (cross_[i] == kNone || cross_[i] > endS) continue;
@@ -172,7 +170,7 @@ void BatteryLearner::update(float volts, uint32_t nowMs) {
     const bool flat = lastMv_ > 0 && lastMv_ <= kFlatMv;
     if (lo >= 0 && (flat || volts > edgeV(lo) + kRechargedRiseV)) {
       LOGI("BATL", "last discharge over: ended at %.2f V, now %.2f V", lastMv_ / 1000.0f, volts);
-      finishSession(lastMv_ > 0 && lastMv_ <= kDiedBelowMv);
+      finishSession(flat);
       resetSession();
     }
   }
@@ -219,17 +217,7 @@ float BatteryLearner::minutesAt(float volts) const {
 
 int BatteryLearner::minutesLeft(float volts) const {
   if (volts < 2.5f || charging_ || !checked_) return -1;
-  float base = minutesAt(volts);
-  // This discharge's own pace (load, temperature, cell age) against what the table predicts for
-  // the same voltage span.
-  int a = firstEdge(), b = lowestEdge();
-  float scale = 1.0f;
-  if (a >= 0 && b > a) {
-    float predicted = table_[a] - table_[b];
-    float measured = (cross_[b] - cross_[a]) / 60.0f;
-    if (predicted >= 8.0f && measured >= 5.0f) scale = constrain(measured / predicted, 0.5f, 2.0f);
-  }
-  return (int)lroundf(base * scale);
+  return (int)lroundf(minutesAt(volts));
 }
 
 #if PV_TEST
@@ -263,13 +251,13 @@ void batteryLearnSelfTest() {
     ms += 1000;
   };
   float def410 = b.minutesAt(4.10f);
-  discharge(4.12f, 3.40f, 14400, 0.0f);  // 4 hours, until flat
+  discharge(4.12f, 2.98f, 14400, 0.0f);  // 4 hours, until flat
   recharge();
   float m410 = b.minutesAt(4.10f), m375 = b.minutesAt(3.75f);
   bool learned = b.learned();
-  discharge(4.12f, 3.40f, 7200, 3.75f);  // twice as fast, looked at half way
+  discharge(4.12f, 2.98f, 7200, 3.75f);  // twice as fast, looked at part way: the table is not rescaled
   int left375 = b.minutesLeft(3.75f);
-  discharge(3.75f, 3.40f, 3500, 0.0f);
+  discharge(3.75f, 2.98f, 4863, 0.0f);
   recharge();
   float m410b = b.minutesAt(4.10f);
   for (int i = 0; i < 300; ++i) {  // rising voltage = on charge

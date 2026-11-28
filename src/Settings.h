@@ -138,7 +138,7 @@ struct Settings {
   float battFullV = 3.97f;    // settled voltage of a full battery off the charger: shown as 100%
   float battChargeV = 4.10f;  // at or above this the battery is taken to be on charge
   bool battLearn = true;
-  int32_t battRuntimeMin = 360;
+  int32_t battRunMin = 265;  // minutes from a full battery to empty, until a discharge has been learned
 
   int32_t memGuardKb = 12;   // last-resort restart when free memory stays below this (half of it in flight); 0 = never
   int32_t memGuardS = 30;    // ... for this long

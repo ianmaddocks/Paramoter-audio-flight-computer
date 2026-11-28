@@ -65,9 +65,9 @@ Takeoff and landing are detected automatically (see *Takeoff and landing* settin
 ### Battery
 How full the battery is, and roughly how long it will last.
 
-For example, `~3 h 20 min`, and under it `75%`, rounded to 10 minutes and 5% (to the minute and percent under 10). The minutes left are the main value whenever the vario has an estimate (from the discharge it has learned, or the *Runtime on a full battery* setting until then); otherwise the percentage. When the vario is on USB power the tile says `USB`, and while the battery is on charge it says `Charging`. After the charger comes off, the percentage comes down slowly for a few minutes while the battery settles.
+For example, `~3 h 20 min`, and under it `75%`, rounded to 10 minutes and 5% (to the minute and percent under 10). The minutes left are the main value whenever the vario has an estimate (not while charging); otherwise the percentage. When the vario is on USB power the tile says `USB`, and while the battery is on charge it says `Charging`. After the charger comes off, the percentage comes down slowly for a few minutes while the battery settles.
 
-The percentage comes from the battery voltage. After the vario has once been run until the battery was flat, it learns the real discharge curve of your battery and the percentage and minutes left become more accurate. See the *Battery* settings.
+Both come from the battery voltage and a measured discharge curve, counting down to 0 at 3.0 V, and neither goes back up while off the charger. Each time the vario is run until the battery is flat, it adjusts the curve towards your battery. See the *Battery* settings.
 
 ### Engine RPM
 The engine speed, worked out from the sound the microphone hears.

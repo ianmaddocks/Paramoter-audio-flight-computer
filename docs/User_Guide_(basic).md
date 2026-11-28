@@ -114,7 +114,7 @@ The vario shows up as **ParaVario-XXXX**. In FlyGaggle, add a Bluetooth vario an
 
 ## Battery
 
-The Battery tile shows the percentage, the voltage, and an estimate of the time left (for example `~3 h 20 min`). The estimate is rough at first. After you have once run the vario until the battery is flat and then charged it, the vario learns your battery and the estimate becomes accurate.
+The Battery tile shows the time left and the percentage (for example `~2h 30m`, `65%`). A full battery lasts about 4 hours. Each time the vario is run until the battery is flat and then charged, the estimate adjusts to your battery.
 
 ## Maintenance
 
