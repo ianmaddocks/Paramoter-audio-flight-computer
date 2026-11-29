@@ -7,16 +7,17 @@
 // keep the two in step). One notification at the default MTU, so it is never split.
 //   0 version  1 flags  2 sequence  3 battery %
 //   4 AGL dm (int16)       6 climb cm/s (int16)    8 flight time s     10 wind from, degrees
-//  12 wind speed cm/s     14 ground speed cm/s    16 track, degrees    18 vario mode (0 off, 1 auto, 2 on)  19 0
+//  12 wind speed cm/s     14 ground speed cm/s    16 track, degrees    18 vario mode (0 off, 1 auto, 2 on)
+//  19 bearing to the landing zone, degrees / 2 (only with the LzOk flag, otherwise 0)
 namespace watchpacket {
 
 constexpr uint8_t kVersion = 1;
 constexpr size_t kSize = 20;
-enum Flag : uint8_t { BaroOk = 1, AglOk = 2, Flying = 4, WindOk = 8, SpeedOk = 16 };
+enum Flag : uint8_t { BaroOk = 1, AglOk = 2, Flying = 4, WindOk = 8, SpeedOk = 16, LzOk = 32 };
 
 struct Data {
   uint8_t flags = 0, seq = 0, batteryPct = 0, varioMode = 1;
-  float aglM = 0, varioMs = 0, windFromDeg = 0, windMs = 0, speedMs = 0, trackDeg = 0;
+  float aglM = 0, varioMs = 0, windFromDeg = 0, windMs = 0, speedMs = 0, trackDeg = 0, lzBearingDeg = 0;
   uint32_t flightTimeS = 0;
 };
 
@@ -42,6 +43,7 @@ inline void pack(const Data& d, uint8_t out[kSize]) {
   put16(out + 14, d.speedMs * 100.0f, 0, 65535);
   put16(out + 16, d.trackDeg, 0, 360);
   out[18] = d.varioMode;
+  if (d.flags & LzOk) out[19] = (uint8_t)(lroundf(d.lzBearingDeg / 2.0f) % 180);
 }
 
 }  // namespace watchpacket

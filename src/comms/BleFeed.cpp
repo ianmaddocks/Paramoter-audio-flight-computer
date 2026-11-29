@@ -9,6 +9,7 @@
 #include "Version.h"
 #include "comms/WatchPacket.h"
 #include "flight/Wind.h"
+#include "nav/Geo.h"
 #include "Hardware.h"
 #include "sensors/GpsData.h"
 
@@ -140,6 +141,11 @@ void BleFeed::sendWatch(const NavState& nav, const Wind& wind, int batteryPct, i
   d.windMs = wind.speedMs();
   d.speedMs = nav.speedMs;
   d.trackDeg = nav.trackDeg;
+  // Close to the landing zone the bearing swings with every GPS wobble, so none is sent there.
+  if (nav.gpsGood && nav.lzValid && geo::distanceM(nav.lat, nav.lon, nav.lzLat, nav.lzLon) >= 20) {
+    d.flags |= watchpacket::LzOk;
+    d.lzBearingDeg = geo::bearingDeg(nav.lat, nav.lon, nav.lzLat, nav.lzLon);
+  }
 
   uint8_t buf[watchpacket::kSize];
   watchpacket::pack(d, buf);

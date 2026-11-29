@@ -35,6 +35,17 @@ int main() {
                                  0x0e, 0x01, 0x26, 0x02, 0xd2, 0x04, 0x5a, 0x00, 0x02, 0x00};
   CHECK(memcmp(out, golden, kSize) == 0);
 
+  // The landing zone bearing is only sent with its flag, in 2 degree steps.
+  d.lzBearingDeg = 200;
+  pack(d, out);
+  CHECK(out[19] == 0);
+  d.flags |= LzOk;
+  pack(d, out);
+  CHECK(out[19] == 100);
+  d.lzBearingDeg = 359.5f;
+  pack(d, out);
+  CHECK(out[19] == 0);  // wraps to north
+
   // Out of range and not-a-number values are clamped, never wrapped.
   d.aglM = 1e9f;
   d.varioMs = NAN;
