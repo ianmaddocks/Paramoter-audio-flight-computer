@@ -1,0 +1,63 @@
+# Host tests and release firmware build. A tag vN.N.N that has docs/RELEASE_NOTES_<tag>.md is also published:
+# the firmware goes into firmware/ on main (where the vario's update page fetches it) and a release is made.
+name: firmware
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  firmware:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      TZ: Europe/London
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0    # the firmware's version comes from the git tags
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v5
+        with:
+          path: ~/.platformio
+          key: pio-${{ hashFiles('platformio.ini') }}
+      - name: Host tests
+        run: |
+          g++ -std=c++17 -I src/comms test/host/watch_packet_test.cpp -o "$RUNNER_TEMP/watch" && "$RUNNER_TEMP/watch"
+          g++ -std=c++17 -I src/flight test/host/safearea_geo_test.cpp -o "$RUNNER_TEMP/safearea" && "$RUNNER_TEMP/safearea"
+      - name: Build
+        run: |
+          pip install platformio==6.2.0
+          pio run -e release
+          cp .pio/build/release/firmware.bin "$RUNNER_TEMP/firmware.bin"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: firmware
+          path: ${{ runner.temp }}/firmware.bin
+      - name: Publish release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="$GITHUB_REF_NAME"
+          if [ ! -f "docs/RELEASE_NOTES_$tag.md" ]; then
+            echo "No release notes for $tag: built and tested, not published."
+            exit 0
+          fi
+          bin="firmware/paravario-$tag-firmware.bin"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin main
+          git checkout -B main origin/main
+          if [ ! -f "$bin" ]; then    # never replace a binary that has already been released
+            cp "$RUNNER_TEMP/firmware.bin" "$bin"
+            git add "$bin"
+            git commit -m "Firmware binary of $tag added"
+            git push origin main
+          fi
+          gh release view "$tag" >/dev/null 2>&1 ||
+            gh release create "$tag" --verify-tag --latest --title "ParaVario $tag" --notes-file "docs/RELEASE_NOTES_$tag.md"
