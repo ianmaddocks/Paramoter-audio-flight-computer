@@ -10,6 +10,7 @@ enum SpeedUnit : int32_t { SU_KMH = 0, SU_MPH = 1, SU_KNOTS = 2 };
 enum CircuitSide : int32_t { CS_PILOT = 0, CS_LEFT = 1, CS_RIGHT = 2 };
 enum LzMode : int32_t { LZ_TAKEOFF = 0, LZ_MANUAL = 1 };
 enum GpsModeSetting : int32_t { GPS_AUTO = 0, GPS_ALWAYS = 1, GPS_NOT_FITTED = 2 };
+enum MicModeSetting : int32_t { MIC_AUTO = 0, MIC_ALWAYS = 1, MIC_NOT_FITTED = 2 };
 
 struct Settings {
   int32_t heightUnit = HU_FEET;
@@ -17,6 +18,7 @@ struct Settings {
   int32_t speedUnit = SU_KMH;
   int32_t theme = 0;  // web page appearance: 0 Auto (follows the phone), 1 Light, 2 Dark
 
+  int32_t micMode = MIC_AUTO;  // whether a microphone is fitted: found by a test of the pin at start-up
   int32_t speechVolume = 15;
   int32_t varioVolume = 10;
   int32_t volumeRampPctS = 40;  // fastest change of the applied volume, % per second

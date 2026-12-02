@@ -24,6 +24,8 @@ constexpr int kSpectrumBins = 512;
 
 void begin();
 bool running();
+// A microphone is connected: from the setting "Microphone", or on Auto-detect from the test of the pin in begin().
+bool fitted();
 
 // Smoothed background noise in dBFS (about -90 = silent, 0 = clipping). NAN until measured,
 // and when the microphone is switched off for a test.
@@ -61,6 +63,7 @@ int32_t batteryMilliVolts();
 
 inline void begin() {}
 inline bool running() { return false; }
+inline bool fitted() { return false; }
 inline float noiseDb() { return NAN; }
 inline float rpm() { return 0; }
 inline float rpmRaw() { return 0; }

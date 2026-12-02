@@ -19,7 +19,11 @@
 // "GPS not responding" instead of vanishing. The setting "GPS module" (Settings > Advanced settings
 // > GPS) can force it: Always present, or Not fitted.
 //
-// Build flags (see platformio.ini) for the microphone, which every current vario has:
+// The microphone is found the same way, once at start-up: the input pin is pulled weakly down and
+// then up (sensors/Mic.cpp). A connected module holds its own voltage; an empty pin follows the
+// pull. The setting "Microphone" (Settings > Audio) can force it.
+//
+// Build flags (see platformio.ini) for the microphone:
 //
 //   -DPV_HAS_MIC=0       no microphone: fixed speaker volume (no background-noise compensation),
 //                        no engine RPM, no spectrum page. The battery is then read with ordinary
@@ -50,11 +54,7 @@ enum class GpsState : uint8_t { Unknown, Present, Absent };
 GpsState gpsState();  // sensors/Gps.cpp
 inline bool hasGps() { return gpsState() == GpsState::Present; }
 
-#if PV_TEST
-bool hasMic();  // defined in test/Sim.cpp
-#else
-constexpr bool hasMic() { return PV_HAS_MIC; }
-#endif
+bool hasMic();  // Settings.cpp (test build: test/Sim.cpp)
 
 // The microphone spectrum feature is built in, switched on in the settings (Engine RPM group) and a
 // microphone is (still) in use. Defined in Settings.cpp.

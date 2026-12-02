@@ -1,4 +1,5 @@
 #include "test/Sim.h"
+#include "sensors/Mic.h"
 
 #if PV_TEST
 
@@ -421,7 +422,7 @@ void describe(String& json) {
 // Hardware.h: in the test build the microphone can be switched "off" to test a vario without one
 // (the GPS switch is sim::gpsFitted(), used by hw::gpsState() in sensors/Gps.cpp).
 namespace hw {
-bool hasMic() { return PV_HAS_MIC && sim::s.hasMic; }
+bool hasMic() { return PV_HAS_MIC && sim::s.hasMic && mic::fitted(); }
 }  // namespace hw
 
 #endif  // PV_TEST

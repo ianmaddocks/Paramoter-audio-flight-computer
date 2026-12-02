@@ -4,6 +4,7 @@
 
 #include <Arduino.h>
 #include <driver/adc.h>
+#include <driver/gpio.h>
 #include <esp_adc_cal.h>
 #include <esp_timer.h>
 
@@ -46,6 +47,7 @@ adc_channel_t micCh;
 adc_channel_t battCh;
 esp_adc_cal_characteristics_t calChars;
 bool gRunning = false;
+bool gFitted = true;
 
 portMUX_TYPE gMux = portMUX_INITIALIZER_UNLOCKED;
 // Shared with the loop task (under gMux).
@@ -350,7 +352,40 @@ void micTask(void*) {
   }
 }
 
+// Raw reading of the mic pin (0..4095), averaged over about 20 ms so that sound does not matter.
+int pinAverage(adc1_channel_t ch) {
+  uint32_t sum = 0;
+  for (int i = 0; i < 200; ++i) {
+    sum += adc1_get_raw(ch);
+    delayMicroseconds(100);
+  }
+  return (int)(sum / 200);
+}
+
+// Pulls the pin weakly (about 45 kohm) down, then up. A microphone module drives its output, so the
+// two readings are close; with nothing connected the pin follows the pull from one end to the other.
+// Only before the DMA sampler takes over ADC1.
+bool pinIsDriven(int channel) {
+  constexpr int kOpenSpan = 2000;  // of 4095: more than this between the readings = nothing holds the pin
+  const adc1_channel_t ch = (adc1_channel_t)channel;
+  const gpio_num_t pin = (gpio_num_t)digitalPinToGPIONumber(pins::MIC_ADC);
+  adc1_config_width(ADC_WIDTH_BIT_12);
+  adc1_config_channel_atten(ch, ADC_ATTEN_DB_12);
+  gpio_set_pull_mode(pin, GPIO_PULLDOWN_ONLY);
+  delay(30);
+  const int down = pinAverage(ch);
+  gpio_set_pull_mode(pin, GPIO_PULLUP_ONLY);
+  delay(30);
+  const int up = pinAverage(ch);
+  gpio_set_pull_mode(pin, GPIO_FLOATING);
+  const bool driven = up - down <= kOpenSpan;
+  LOGI("MIC", "pin test: pulled down %d, pulled up %d: %s", down, up, driven ? "microphone found" : "no microphone");
+  return driven;
+}
+
 }  // namespace
+
+bool fitted() { return gFitted; }
 
 void begin() {
   for (int i = 0; i < kN / 2; ++i) {
@@ -365,6 +400,9 @@ void begin() {
   }
   micCh = (adc_channel_t)mc;
   battCh = (adc_channel_t)bc;
+  // The sampler runs either way: it also reads the battery.
+  const bool driven = pinIsDriven(mc);
+  gFitted = g_cfg.micMode == MIC_ALWAYS || (g_cfg.micMode == MIC_AUTO && driven);
   esp_adc_cal_characterize(ADC_UNIT_1, ADC_ATTEN_DB_12, ADC_WIDTH_BIT_12, 1100, &calChars);
 
   adc_digi_init_config_t init = {};
@@ -414,6 +452,7 @@ float noiseDb() {
 }
 
 float rpm() {
+  if (!hw::hasMic()) return 0;
   portENTER_CRITICAL(&gMux);
   float v = gRpm;
   portEXIT_CRITICAL(&gMux);

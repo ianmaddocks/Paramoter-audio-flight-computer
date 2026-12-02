@@ -5,7 +5,7 @@ Every tile, button, sound and setting, explained. It applies to both versions of
 - **Basic**: a vario with no GPS module (barometer, speaker and microphone). See [User_Guide_(basic).md](User_Guide_(basic).md).
 - **Advanced**: a vario with a GPS module as well. See [User_Guide_(advanced).md](User_Guide_(advanced).md).
 
-There is only one program: the vario finds out at power-on whether a GPS module is fitted and shows the Basic or the Advanced features accordingly.
+There is only one program: the vario finds out at power-on whether a GPS module is fitted and shows the Basic or the Advanced features accordingly. It also checks for the microphone: without one there is no background noise, engine RPM, automatic volume or Spectrum tab. If it gets this wrong, set *Microphone* under the *Audio* settings.
 
 **Part 1** covers everything a Basic vario has, and an Advanced vario has it too (including the microphone features: background noise, engine RPM, automatic volume and the Spectrum tab). **Part 2** covers what the GPS adds; each of those features is marked *GPS Module*. On a vario without a GPS module they are simply not shown on the page.
 

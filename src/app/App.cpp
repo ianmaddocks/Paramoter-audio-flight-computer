@@ -377,8 +377,7 @@ void appSetup() {
   LOGI("APP", "ParaVario %s (%s build), reset reason %d", PV_VERSION, dlog::kDebugBuild ? "debug" : "release",
        (int)esp_reset_reason());
   LOGI("APP", "Built %s", PV_STAMP);  // yyyymmdd-hhmmss, local time of the build
-  LOGI("APP", "Hardware: microphone %s; GPS detected at start-up (setting \"GPS module\")",
-       PV_HAS_MIC ? "fitted" : "not fitted");
+  LOGI("APP", "Hardware: microphone and GPS detected at start-up (settings \"Microphone\", \"GPS module\")");
   settings::load();
   if (!LittleFS.begin(true)) LOGE("APP", "LittleFS mount failed");
   else {

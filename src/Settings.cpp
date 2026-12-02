@@ -1,4 +1,5 @@
 #include "Settings.h"
+#include "sensors/Mic.h"
 
 #include "Hardware.h"
 #include "Log.h"
@@ -39,6 +40,7 @@ struct Field {
 #define S(k, g, l) {#k, g, l, FT::Str, "", &g_cfg.k, 0, 0, sizeof(g_cfg.k), nullptr, false}
 #define SR(k, g, l) {#k, g, l, FT::Str, "", &g_cfg.k, 0, 0, sizeof(g_cfg.k), nullptr, true}
 #define E(k, g, l, o) {#k, g, l, FT::Enum, "", &g_cfg.k, 0, 0, 0, o, false}
+#define ER(k, g, l, o) {#k, g, l, FT::Enum, "", &g_cfg.k, 0, 0, 0, o, true}
 
 const Field kFields[] = {
     E(heightUnit, "Units", "Height", "Feet|Metres"),
@@ -49,6 +51,7 @@ const Field kFields[] = {
     I(speechVolume, "Audio", "Speech volume", "%", 0, 100),
     I(varioVolume, "Audio", "Vario volume", "%", 0, 100),
     I(volumeRampPctS, "Audio", "Fastest volume change (lower = gentler)", "%/s", 5, 500),
+    ER(micMode, "Audio", "Microphone", "Auto-detect|Always present|Not fitted"),
     B(autoVolume, "Audio", "Raise volume with background noise"),
     FL(noiseQuietDb, "Audio", "Noise for set volume (see Background noise tile)", "dBFS", -90.0f, 0.0f),
     FL(noiseLoudDb, "Audio", "Noise for full volume", "dBFS", -90.0f, 0.0f),
@@ -180,6 +183,7 @@ const Field kFields[] = {
 #undef S
 #undef SR
 #undef E
+#undef ER
 
 // Settings for hardware this vario does not have are left out of the settings page (they keep
 // their stored values, and nothing reads them).
@@ -244,6 +248,9 @@ void normaliseList(char* buf, size_t size) {
 }  // namespace
 
 namespace hw {
+#if !PV_TEST
+bool hasMic() { return PV_HAS_MIC && mic::fitted(); }
+#endif
 bool hasSpectrum() { return PV_HAS_SPECTRUM && g_cfg.spectrumEnabled && hasMic(); }
 }  // namespace hw
 
