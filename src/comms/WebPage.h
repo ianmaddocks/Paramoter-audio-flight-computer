@@ -988,22 +988,22 @@ async function ensureVoice(){
     if(v.clips>0&&v.version>=v.need)return;
     const rel=/^v?\d/.test(st.release||'')?'v'+st.release.replace(/^v/,''):'main';
     const url='https://raw.githubusercontent.com/'+REPO+'/'+rel+'/data/voice.pak';
-    updBusy=true;updMsg(0,'Installing the voice clips…');$('#updGo').hidden=true;$('#updClose').hidden=true;$('#updTitle').textContent='Voice clips';$('#updCur').textContent='';$('#updNew').textContent='';$('#updModal').hidden=false;
+    updBusy=true;updMsg(0,'Installing the voice data…');$('#updGo').hidden=true;$('#updClose').hidden=true;$('#updTitle').textContent='Voice data';$('#updCur').textContent='';$('#updNew').textContent='';$('#updModal').hidden=false;
     const r=await fetch(url,{cache:'no-store'});
     if(!r.ok)throw 0;
     const b=await r.blob();
     if(b.size<10000)throw 0;
-    updMsg(.3,'Sending the voice clips to the vario…');
+    updMsg(.3,'Loading audio data…');
     const fd=new FormData();fd.append('file',b,'voice.pak');
     const res=await new Promise(done=>{
       const x=new XMLHttpRequest();x.open('POST','/api/voicepack?size='+b.size);
-      x.upload.onprogress=e=>{if(e.lengthComputable)updMsg(.3+e.loaded/e.total*.7,'Sending the voice clips '+Math.round(e.loaded/e.total*100)+'%')};
+      x.upload.onprogress=e=>{if(e.lengthComputable)updMsg(.3+e.loaded/e.total*.7,'Loading the voice data '+Math.round(e.loaded/e.total*100)+'%')};
       x.onload=()=>done(x.status);x.onerror=x.onabort=x.ontimeout=()=>done(0);x.send(fd)});
     if(res!==200)throw 0;
-    updMsg(1,'Voice clips installed. Restarting…');
+    updMsg(1,'Voice data installed. Restarting…');
     await sleep(3000);await updWaitVario(60);location.reload();
   }catch(e){
-    if(updBusy){updBusy=false;updMsg(0,'Could not install the voice clips: turn mobile data on and reload the page.');$('#updClose').hidden=false;$('#updClose').textContent='Close'}
+    if(updBusy){updBusy=false;updMsg(0,'Could not install the voice data: turn mobile data on and reload the page.');$('#updClose').hidden=false;$('#updClose').textContent='Close'}
   }
 }
 $('#updGo').onclick=updInstall;
