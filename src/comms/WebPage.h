@@ -972,27 +972,22 @@ async function updWaitVario(secs){
 // The image is in: wait for the restart to finish, then reload so the page (and this box) is the new version's.
 async function updDone(back){
   updMsg(1,'Installed. Restarting…');
-  try{sessionStorage.setItem('pvVoiceCheck','1')}catch(e){}
   if(!back){await sleep(3000);await updWaitVario(60)}
   location.reload()}
-// The voice clips are a separate file in the vario's storage, which a firmware update does not bring. A vario without them (or, after a
-// firmware update, with a different pack from this release's) gets them from GitHub, with no one pressing anything. Fetched from the
-// tag of the installed release; the size tells whether the vario's pack is that one. Tried once for each page load.
+// The voice clips are a separate file in the vario's storage, which a firmware update does not bring. The pack holds a version number and
+// the firmware knows the one it needs: when the vario's is lower (or there are no clips) the pack is fetched from GitHub, from the tag
+// of the installed release, and sent to the vario with no one pressing anything. Tried once for each page load.
 let voiceTried=false;
-async function ensureVoice(force){
+async function ensureVoice(){
   if(voiceTried||updBusy)return;
   voiceTried=true;
   try{
     const st=await fetch('/api/status',{cache:'no-store'}).then(r=>r.json());
     const v=st.voice;
     if(!v||st.flying||lowBatt(st))return;
-    if(v.clips>0&&!force)return;
+    if(v.clips>0&&v.version>=v.need)return;
     const rel=/^v?\d/.test(st.release||'')?'v'+st.release.replace(/^v/,''):'main';
     const url='https://raw.githubusercontent.com/'+REPO+'/'+rel+'/data/voice.pak';
-    if(v.clips>0){  // after an update: only if the file on GitHub is not the one the vario has
-      const h=await fetch(url,{method:'HEAD',cache:'no-store'});
-      if(!h.ok||(+h.headers.get('content-length')||0)===v.bytes)return;
-    }
     updBusy=true;updMsg(0,'Installing the voice clips…');$('#updGo').hidden=true;$('#updClose').hidden=true;$('#updTitle').textContent='Voice clips';$('#updCur').textContent='';$('#updNew').textContent='';$('#updModal').hidden=false;
     const r=await fetch(url,{cache:'no-store'});
     if(!r.ok)throw 0;
@@ -1432,8 +1427,7 @@ async function boot(){
   if(want&&document.querySelector('button[data-tab="'+want+'"]'))selectTab(want);
   await loadSettings().catch(()=>{});
   poll();setInterval(poll,1000);setInterval(pollDbg,1000);
-  let chk=false;try{chk=!!sessionStorage.getItem('pvVoiceCheck');sessionStorage.removeItem('pvVoiceCheck')}catch(e){}
-  setTimeout(()=>ensureVoice(chk),3000);  // a vario with no voice clips gets them; after a firmware update the pack is compared with the release's
+  setTimeout(ensureVoice,3000);  // voice clips missing or older than the firmware needs: installed from GitHub
   try{const s=await fetch('/api/status').then(r=>r.json());
     if(s.debug&&!want){selectTab('system');$('#dbg').open=true;pollDbg()}}catch(e){}
 }

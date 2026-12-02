@@ -310,8 +310,10 @@ void handleStatus() {
   doc["stamp"] = PV_STAMP;      // build time, yyyymmdd-hhmmss
   doc["release"] = PV_RELEASE;  // the newest git tag, also in the Bluetooth model name ("ParaVario <release>")
   {
-    JsonObject vj = doc["voice"].to<JsonObject>();  // the voice pack: the page installs it from GitHub when it is missing or not this release's
+    JsonObject vj = doc["voice"].to<JsonObject>();  // the voice pack: the page installs it from GitHub when its version is lower than the one needed
     vj["clips"] = voicepack::clips();
+    vj["version"] = voicepack::version();
+    vj["need"] = voicepack::kRequiredVersion;
     vj["bytes"] = voicepack::bytes();
   }
   doc["flying"] = n.flying;

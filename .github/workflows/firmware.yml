@@ -25,6 +25,8 @@ jobs:
         with:
           path: ~/.platformio
           key: pio-${{ hashFiles('platformio.ini') }}
+      - name: Voice pack matches the firmware
+        run: python tools/check_voice.py
       - name: Host tests
         run: |
           g++ -std=c++17 -I src/comms test/host/watch_packet_test.cpp -o "$RUNNER_TEMP/watch" && "$RUNNER_TEMP/watch"

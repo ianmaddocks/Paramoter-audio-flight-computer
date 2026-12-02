@@ -19,8 +19,14 @@ bool begin();
 // Opens the pack with `f` at the first byte of the named clip. False when the clip is not in the pack.
 bool open(const char* name, File& f);
 
-// How many clips the pack held when begin() last read it, and the size of the file (0: no pack).
+// The pack version this firmware needs. Raise it whenever a clip is added or changed, then run tools/make_voice.py (which writes
+// this number into the pack, as the record "_version") and commit data/voice.pak with it: tools/check_voice.py, run by the GitHub
+// build, fails when the two differ. The vario's page installs the pack from GitHub when the version in the vario is lower.
+constexpr uint32_t kRequiredVersion = 1;
+
+// What begin() last read: the clips in the pack, its version (0: an old pack without one, or none) and the size of the file (0: no pack).
 int clips();
+uint32_t version();
 uint32_t bytes();
 
 // True when the file at `path` is a whole pack: "PVP1", then records that end exactly at the end of the file.

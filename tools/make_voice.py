@@ -17,6 +17,7 @@ Then flash the filesystem: pio run -t uploadfs
 import argparse
 import json
 import os
+import re
 import struct
 import subprocess
 import sys
@@ -201,6 +202,10 @@ def main():
 
         total = 0
         pack = bytearray(b"PVP1")
+        # The first record is the pack's version, the number the firmware needs (kRequiredVersion in src/audio/VoicePack.h).
+        header = open(os.path.join(ROOT, "src", "audio", "VoicePack.h"), encoding="utf-8").read()
+        need = int(re.search(r"kRequiredVersion\s*=\s*(\d+)", header).group(1))
+        pack += b"_version".ljust(20, b"\0") + struct.pack("<II", 4, need)
         for clip, _ in vocab:
             if len(clip.encode()) >= 20:
                 sys.exit(f"clip name {clip!r} is too long for the pack (19 characters at most)")

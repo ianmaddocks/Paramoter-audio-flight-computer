@@ -25,6 +25,7 @@ Entry* gIndex = nullptr;
 int gCount = 0;
 uint32_t gGoodEnd = 0;  // where the last complete record ends
 uint32_t gBytes = 0;
+uint32_t gVersion = 0;
 
 }  // namespace
 
@@ -34,6 +35,7 @@ bool begin() {
   gCount = 0;
   gGoodEnd = 0;
   gBytes = 0;
+  gVersion = 0;
   File f = LittleFS.open(kPath, "r");
   if (!f) return false;
   gBytes = f.size();
@@ -64,6 +66,12 @@ bool begin() {
     if (!f.seek(pos) || f.read(h, kHeader) != kHeader) break;
     const uint32_t size = h[20] | (h[21] << 8) | (h[22] << 16) | ((uint32_t)h[23] << 24);
     if (pos + kHeader + size > total) break;  // a record cut short (a power cut while packing)
+    if (strncmp((const char*)h, "_version", kNameLen) == 0) {  // the pack's version, not a clip
+      uint8_t v[4];
+      if (size >= 4 && f.seek(pos + kHeader) && f.read(v, 4) == 4) gVersion = v[0] | (v[1] << 8) | (v[2] << 16) | ((uint32_t)v[3] << 24);
+      pos += kHeader + size;
+      continue;
+    }
     memcpy(gIndex[gCount].name, h, kNameLen);
     gIndex[gCount].name[kNameLen - 1] = 0;
     gIndex[gCount].offset = pos + kHeader;
@@ -77,6 +85,7 @@ bool begin() {
 }
 
 int clips() { return gCount; }
+uint32_t version() { return gVersion; }
 uint32_t bytes() { return gBytes; }
 
 bool valid(const char* path) {

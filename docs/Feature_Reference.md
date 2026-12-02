@@ -402,7 +402,7 @@ The list of recorded flights.
 Flight logs (IGC files) are made only when a GPS is fitted, so a Basic vario shows "No flights recorded yet".
 
 ### Flight log space
-The storage holds the voice clips (all in one file, `voice.pak`, about 410 kB: the clips are stored at 11 kHz and played up to the speaker's 16 kHz) and the flight logs. A flight log takes about 53 bytes a second, or 190 kB an hour, and about 600 kB is left for logs, so around three hours of flying are kept before anything has to go. A vario without the clips gets them from GitHub by itself when its page is opened with mobile data on (and after a firmware update, if they changed); logs are kept.
+The storage holds the voice clips (all in one file, `voice.pak`, about 410 kB: the clips are stored at 11 kHz and played up to the speaker's 16 kHz) and the flight logs. A flight log takes about 53 bytes a second, or 190 kB an hour, and about 600 kB is left for logs, so around three hours of flying are kept before anything has to go. The pack has a version number: when the vario's is lower than the firmware needs (or there is no pack), its page installs the right one from GitHub by itself, with mobile data on; logs are kept.
 
 When room is needed (when a flight starts with less than 60 kB free, and every 30 seconds in flight with less than 40 kB free) the vario makes it in this order, stopping as soon as there is enough:
 1. **Logs from earlier days are deleted**, oldest first. Download each day's logs at the end of the day.
