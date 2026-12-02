@@ -24,6 +24,7 @@ struct Entry {
 Entry* gIndex = nullptr;
 int gCount = 0;
 uint32_t gGoodEnd = 0;  // where the last complete record ends
+uint32_t gBytes = 0;
 
 }  // namespace
 
@@ -32,8 +33,10 @@ bool begin() {
   gIndex = nullptr;
   gCount = 0;
   gGoodEnd = 0;
+  gBytes = 0;
   File f = LittleFS.open(kPath, "r");
   if (!f) return false;
+  gBytes = f.size();
   char magic[4];
   if (f.read((uint8_t*)magic, 4) != 4 || memcmp(magic, "PVP1", 4) != 0) {
     f.close();
@@ -71,6 +74,28 @@ bool begin() {
   gGoodEnd = pos;
   f.close();
   return gCount > 0;
+}
+
+int clips() { return gCount; }
+uint32_t bytes() { return gBytes; }
+
+bool valid(const char* path) {
+  File f = LittleFS.open(path, "r");
+  if (!f) return false;
+  char magic[4];
+  if (f.read((uint8_t*)magic, 4) != 4 || memcmp(magic, "PVP1", 4) != 0) return false;
+  const uint32_t total = f.size();
+  int n = 0;
+  uint32_t pos = 4;
+  while (pos + kHeader <= total) {
+    uint8_t h[kHeader];
+    if (!f.seek(pos) || f.read(h, kHeader) != kHeader) return false;
+    const uint32_t size = h[20] | (h[21] << 8) | (h[22] << 16) | ((uint32_t)h[23] << 24);
+    if (pos + kHeader + size > total) return false;
+    ++n;
+    pos += kHeader + size;
+  }
+  return n > 0 && pos == total;
 }
 
 static const Entry* find(const char* name) {

@@ -19,6 +19,13 @@ bool begin();
 // Opens the pack with `f` at the first byte of the named clip. False when the clip is not in the pack.
 bool open(const char* name, File& f);
 
+// How many clips the pack held when begin() last read it, and the size of the file (0: no pack).
+int clips();
+uint32_t bytes();
+
+// True when the file at `path` is a whole pack: "PVP1", then records that end exactly at the end of the file.
+bool valid(const char* path);
+
 // Packs old /v/*.adp files into the pack, deleting each after it is stored. Does nothing when there are none.
 void migrate();
 

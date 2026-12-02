@@ -27,6 +27,7 @@
 #include "Version.h"
 #include "app/VarioSound.h"
 #include "audio/Speech.h"
+#include "audio/VoicePack.h"
 #include "audio/Volume.h"
 #include "comms/AppIcon.h"
 #include "comms/NetTrail.h"
@@ -308,6 +309,11 @@ void handleStatus() {
   doc["git"] = PV_GIT;
   doc["stamp"] = PV_STAMP;      // build time, yyyymmdd-hhmmss
   doc["release"] = PV_RELEASE;  // the newest git tag, also in the Bluetooth model name ("ParaVario <release>")
+  {
+    JsonObject vj = doc["voice"].to<JsonObject>();  // the voice pack: the page installs it from GitHub when it is missing or not this release's
+    vj["clips"] = voicepack::clips();
+    vj["bytes"] = voicepack::bytes();
+  }
   doc["flying"] = n.flying;
   doc["flights"] = app.flights;
   doc["flightTime"] = n.flightTimeS;
@@ -936,6 +942,76 @@ void handleOtaDone() {
   restartAtMs = millis() + 1000;
 }
 
+// The voice pack (multipart POST to /api/voicepack, ?size= its length): written beside the old one, checked, then put in its place.
+// Only this one file changes: flight logs and settings stay. The vario restarts afterwards to read the new index.
+constexpr char kVoicePath[] = "/voice.pak";
+constexpr char kVoiceTmp[] = "/voice.new";
+File voiceFile;
+String voiceError;
+bool voiceOk = false;
+
+void voiceFail(const String& msg) {
+  if (voiceError.isEmpty()) voiceError = msg;
+  if (voiceFile) voiceFile.close();
+  LittleFS.remove(kVoiceTmp);
+}
+
+void handleVoiceUpload() {
+  esp_task_wdt_reset();
+  HTTPUpload& up = server.upload();
+  if (up.status == UPLOAD_FILE_START) {
+    appLoopWatchdog(true);
+    voiceError = "";
+    voiceOk = false;
+    LittleFS.remove(kVoiceTmp);
+    const uint32_t want = server.arg("size").toInt();
+    // No room for the new pack beside the old one: the old one goes first (an interrupted upload then leaves none, and the page
+    // simply sends it again).
+    if (want && LittleFS.totalBytes() - LittleFS.usedBytes() < want + 8192) LittleFS.remove(kVoicePath);
+    voiceFile = LittleFS.open(kVoiceTmp, "w");
+    if (!voiceFile) voiceFail("cannot write the storage");
+    LOGI("OTA", "Voice pack upload, %u bytes expected", (unsigned)want);
+  } else if (up.status == UPLOAD_FILE_WRITE) {
+    if (voiceError.isEmpty() && voiceFile.write(up.buf, up.currentSize) != up.currentSize) voiceFail("storage full");
+  } else if (up.status == UPLOAD_FILE_END) {
+    appLoopWatchdog(false);
+    if (voiceError.isEmpty()) {
+      voiceFile.close();
+      if (!voicepack::valid(kVoiceTmp)) {
+        voiceFail("not a voice pack");
+      } else {
+        LittleFS.remove(kVoicePath);
+        if (LittleFS.rename(kVoiceTmp, kVoicePath)) {
+          voiceOk = true;
+          LOGI("OTA", "Voice pack installed, %u bytes", (unsigned)up.totalSize);
+        } else {
+          voiceFail("cannot put the pack in place");
+        }
+      }
+    }
+  } else if (up.status == UPLOAD_FILE_ABORTED) {
+    appLoopWatchdog(false);
+    voiceFail("upload aborted");
+  }
+}
+
+void handleVoiceDone() {
+  const bool ok = voiceOk && voiceError.isEmpty();
+  voiceOk = false;
+  if (!ok) {
+    if (voiceError.isEmpty()) voiceError = "no file received";
+    LOGE("OTA", "Voice pack failed: %s", voiceError.c_str());
+    sendError(500, voiceError.c_str());
+    voiceError = "";
+    return;
+  }
+  JsonDocument doc;
+  doc["ok"] = true;
+  sendJson(doc);
+  restartPending = true;
+  restartAtMs = millis() + 1000;
+}
+
 void handleRoot() { server.send_P(200, "text/html", kIndexHtml); }
 
 // The app icon: what an iPhone uses when the page is added to the Home Screen (the page then opens
@@ -1061,6 +1137,7 @@ void begin() {
   route("/api/nettrail", HTTP_GET, handleNetTrail);
   route("/api/log", HTTP_DELETE, handleLogDelete);
   server.on("/api/ota", HTTP_POST, handleOtaDone, handleOtaUpload);
+  server.on("/api/voicepack", HTTP_POST, handleVoiceDone, handleVoiceUpload);
   server.addHandler(new RedirectToUi());
   server.collectHeaders(kOtaHeaders, 1);
   server.begin();
