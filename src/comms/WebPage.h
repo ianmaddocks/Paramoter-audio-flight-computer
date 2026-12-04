@@ -10,6 +10,7 @@ static const char kIndexHtml[] PROGMEM = R"HTML(<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="/manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="ParaVario">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -1448,6 +1449,10 @@ layout();buildHelp();pollHeight();
     if(on())(d.exitFullscreen||d.webkitExitFullscreen).call(d);
     else{const p=r.requestFullscreen?r.requestFullscreen({navigationUI:'hide'}):r.webkitRequestFullscreen();if(p&&p.catch)p.catch(()=>toast('Full screen is not available here'))}
   }catch(e){toast('Full screen is not available here')}};
-  d.addEventListener('fullscreenchange',show);d.addEventListener('webkitfullscreenchange',show);
+  // Keep the page upright when the phone is turned: browsers allow an orientation lock only while in full screen.
+  const lock=()=>{try{const o=screen.orientation;if(o&&o.lock){if(on())o.lock('portrait').catch(()=>{});else if(o.unlock)o.unlock()}}catch(e){}};
+  d.addEventListener('fullscreenchange',()=>{show();lock()});d.addEventListener('webkitfullscreenchange',()=>{show();lock()});
 })();
+// Installed (standalone) mode: the manifest already asks for portrait; lock it too where the browser lets us.
+try{if((navigator.standalone||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches))&&screen.orientation&&screen.orientation.lock)screen.orientation.lock('portrait').catch(()=>{})}catch(e){}
 </script></body></html>)HTML";

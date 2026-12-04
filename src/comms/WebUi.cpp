@@ -1016,6 +1016,15 @@ void handleVoiceDone() {
 
 void handleRoot() { server.send_P(200, "text/html", kIndexHtml); }
 
+// Web app manifest: asks an installed / home-screen copy of the page to stay in portrait.
+void handleManifest() {
+  server.sendHeader("Cache-Control", "public, max-age=86400");
+  server.send(200, "application/manifest+json",
+              "{\"name\":\"ParaVario\",\"short_name\":\"ParaVario\",\"start_url\":\"/\","
+              "\"display\":\"standalone\",\"orientation\":\"portrait\","
+              "\"icons\":[{\"src\":\"/apple-touch-icon.png\",\"sizes\":\"180x180\",\"type\":\"image/png\"}]}");
+}
+
 // The app icon: what an iPhone uses when the page is added to the Home Screen (the page then opens
 // without Safari's bars), and the favicon. Served from flash and cached for a day.
 void handleIcon() {
@@ -1115,6 +1124,7 @@ void begin() {
 
   route("/", HTTP_GET, handleRoot);
   route("/advanced", HTTP_GET, handleRoot);  // the same page: it shows the advanced settings when opened here
+  route("/manifest.webmanifest", HTTP_GET, handleManifest);
   route("/apple-touch-icon.png", HTTP_GET, handleIcon);
   route("/apple-touch-icon-precomposed.png", HTTP_GET, handleIcon);
   route("/favicon.ico", HTTP_GET, handleIcon);
