@@ -240,11 +240,6 @@ The volume rises with the noise within about a second, but only falls at this sl
 <a id="basic-settings-vario"></a>
 ## Settings: Vario
 
-### Vario beeps enabled
-The master switch for the beeps.
-
-Turn off to have no beeps and no sink alarm at all. Spoken calls are not affected. Default: On.
-
 ### Mute until flight
 No beeps and no sink alarm until takeoff has been detected, and none again after landing. Spoken calls are not affected. The *Vario* button on the page changes it too (Auto = on, On = off). Default: On.
 

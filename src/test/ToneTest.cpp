@@ -15,7 +15,6 @@ void varioToneSelfTest() {
   int pass = 0, fail = 0;
 
   Settings s;  // a clean set of settings, whatever the vario has stored
-  s.varioEnabled = true;
   s.muteUntilFlight = false;
   s.varioClimbBeeps = true;
   s.varioSinkAlarm = true;
@@ -101,10 +100,6 @@ void varioToneSelfTest() {
   check("muted: climb", 1.0f, Mode::Off);
   check("muted: sink", -3.0f, Mode::Off);
   muted = false;
-  s.varioEnabled = false;
-  check("vario disabled: climb", 1.0f, Mode::Off);
-  check("vario disabled: sink", -3.0f, Mode::Off);
-  s.varioEnabled = true;
   n.baroOk = false;
   check("no barometer: climb", 1.0f, Mode::Off);
   check("no barometer: sink", -3.0f, Mode::Off);

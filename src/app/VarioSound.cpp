@@ -92,7 +92,7 @@ void updateTone(const NavState& n, bool muted) {
 
 ToneCommand toneFor(const NavState& n, bool muted, const Settings& cfg) {
   // "Mute until flight": no beeps until the takeoff has been detected, and none after landing
-  const bool allowed = cfg.varioEnabled && !muted && n.baroOk && (!cfg.muteUntilFlight || n.flying);
+  const bool allowed = !muted && n.baroOk && (!cfg.muteUntilFlight || n.flying);
   const float v = n.varioMs;
   ToneCommand c = {ToneCommand::Mode::Off, 0.0f, 0, 0};
   if (allowed && cfg.varioClimbBeeps && v >= cfg.climbThreshold) {

@@ -64,7 +64,6 @@ const Field kFields[] = {
     B(showEngTiles, "Engine RPM", "Show background noise and RPM confidence on the flight tab"),
     B(spectrumEnabled, "Engine RPM", "Show the Spectrum tab"),
 
-    B(varioEnabled, "Vario", "Vario beeps enabled"),
     B(muteUntilFlight, "Vario", "Mute until flight"),
     B(varioClimbBeeps, "Vario", "Climb beeps"),
     B(varioSinkAlarm, "Vario", "Sink alarm"),
@@ -395,6 +394,11 @@ static void loadStored() {
   JsonObject root = doc.as<JsonObject>();
   if (root["serverSsid"].isNull() && !root["homeSsid"].isNull()) {
     root["serverSsid"] = root["homeSsid"];
+  }
+  // The old "Vario beeps enabled" master switch is gone: where it was off, switch off both beeps instead.
+  if (root["varioEnabled"].is<bool>() && !root["varioEnabled"].as<bool>()) {
+    root["varioClimbBeeps"] = false;
+    root["varioSinkAlarm"] = false;
   }
   if (root["serverPass"].isNull() && !root["homePass"].isNull()) {
     root["serverPass"] = root["homePass"];
