@@ -133,6 +133,7 @@ const Field kFields[] = {
     B(windManual, "Wind", "Use manual wind (overrides estimate)"),
     FL(windFromDeg, "Wind", "Wind from", "°", 0.0f, 359.9f),
     FL(windSpeedMs, "Wind", "Wind speed", "speed", 0.0f, 25.0f),
+    FL(windShowMs, "Wind", "Show the wind direction at or above", "speed", 0.0f, 5.0f),
 
     E(gpsMode, "GPS", "GPS module", "Auto-detect|Always present|Not fitted"),
     IR(gpsRateHz, "GPS", "Update rate", "Hz", 1, 10),

@@ -582,8 +582,8 @@ function renderStatus(s,replay){
     {const w=!!s.wind.valid;if(w!==windShown){windShown=w;$('#tile-wind').hidden=!w;layout()}}
     if(!s.wind.valid){txt('t-wind','unknown');setArrow('a-wind',null);txt('t-winds','')}
     else{
-      // A speed that shows as 0 has no direction worth looking at: the figure only, no sock and no "from" line.
-      const calm=Math.round(s.wind.speed*conv('speed').f)===0;
+      // Below the set speed (setting Wind: Show the wind direction at or above) there is no direction worth looking at: the figure only, no sock and no "from" line.
+      const calm=s.wind.speed<(cfg.windShowMs!=null?cfg.windShowMs:0.4/3.6)-1e-6;
       txt('t-wind',fS(s.wind.speed));setArrow('a-wind',moving&&!calm?s.wind.from+180-G.track:null);txt('t-winds',calm?'':'from '+Math.round(s.wind.from)+'° · '+s.wind.src)}
     $('#wind-sockrow').hidden=$('#tile-wind .sockw').hidden;
     {const h=G.hdop,gq=!G.fix||!(h<=20)?'none':h<=2?'strong':h<=5?'good':h<=10?'ok':'poor';

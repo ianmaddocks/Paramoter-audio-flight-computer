@@ -100,6 +100,7 @@ struct Settings {
   bool windManual = false;
   float windFromDeg = 0.0f;
   float windSpeedMs = 0.0f;
+  float windShowMs = 0.4f / 3.6f;  // the page shows the wind direction (and the windsock) only at or above this speed: a calm has none
 
   int32_t gpsMode = GPS_AUTO;  // how the vario decides whether a GPS module is fitted (see Hardware.h)
   int32_t gpsRateHz = 5;
