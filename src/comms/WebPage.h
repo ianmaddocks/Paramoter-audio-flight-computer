@@ -896,9 +896,9 @@ function updShow(cur,rel,newer,ahead,low){
   if(!newer){n.textContent=ahead?'This version is newer than the latest release.':'This vario has the latest release.'}
   else if(/^https:\/\/github\.com\//.test(rel.html_url||'')){
     const a=document.createElement('a');a.href=rel.html_url;a.target='_blank';a.rel='noopener';a.textContent='Release notes for '+rel.tag_name;n.appendChild(a)}
-  // The latest release can always be installed: a newer one is an update, the same one a reinstall, an older one a step back.
-  updRel=rel;updLabel=newer?'Install update':ahead?'Install '+rel.tag_name+' (older)':'Reinstall '+rel.tag_name;
-  $('#updGo').hidden=!!low;$('#updGo').textContent=updLabel;$('#updGo').disabled=false;$('#updProg').hidden=true;  // low battery: no button, only the note below
+  // A newer release is an update and an older one a step back; the same one is not offered again.
+  updRel=rel;updLabel=newer?'Install update':'Install '+rel.tag_name+' (older)';
+  $('#updGo').hidden=!!low||(!newer&&!ahead);$('#updGo').textContent=updLabel;$('#updGo').disabled=false;$('#updProg').hidden=true;  // low battery: no button, only the note below
   if(low){const d=document.createElement('div');d.textContent=lowBattMsg();n.appendChild(d)}
   $('#updModal').hidden=false;$('#updClose').focus();
 }

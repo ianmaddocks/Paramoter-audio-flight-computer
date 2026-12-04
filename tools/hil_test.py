@@ -4462,7 +4462,7 @@ def t_ui_pilot(v, a):
             if v.status()["uptime"] < 5:
                 raise Fail("vario restarted after a refused image")
             r = check(st_rel)
-            if not (r["open"] and r["title"] == "No update needed" and not r["a"] and r["go"] and r["btn"] == "Reinstall " + st_rel):
+            if not (r["open"] and r["title"] == "No update needed" and not r["a"] and not r["go"]):
                 raise Fail(f"web page: update box for the same release: {r}")
             r = check("v0.1")
             if not (r["open"] and r["title"] == "No update needed" and r["go"] and r["btn"] == "Install v0.1 (older)" and "newer than the latest" in r["note"]):
