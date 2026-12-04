@@ -581,7 +581,10 @@ function renderStatus(s,replay){
     // No wind measured yet: no wind tile and no windsock (the tile comes back when there is a value).
     {const w=!!s.wind.valid;if(w!==windShown){windShown=w;$('#tile-wind').hidden=!w;layout()}}
     if(!s.wind.valid){txt('t-wind','unknown');setArrow('a-wind',null);txt('t-winds','')}
-    else{txt('t-wind',fS(s.wind.speed));setArrow('a-wind',moving?s.wind.from+180-G.track:null);txt('t-winds','from '+Math.round(s.wind.from)+'° · '+s.wind.src)}
+    else{
+      // A speed that shows as 0 has no direction worth looking at: the figure only, no sock and no "from" line.
+      const calm=Math.round(s.wind.speed*conv('speed').f)===0;
+      txt('t-wind',fS(s.wind.speed));setArrow('a-wind',moving&&!calm?s.wind.from+180-G.track:null);txt('t-winds',calm?'':'from '+Math.round(s.wind.from)+'° · '+s.wind.src)}
     $('#wind-sockrow').hidden=$('#tile-wind .sockw').hidden;
     {const h=G.hdop,gq=!G.fix||!(h<=20)?'none':h<=2?'strong':h<=5?'good':h<=10?'ok':'poor';
     txt('t-gps',!G.link?'no data':gq);
