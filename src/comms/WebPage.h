@@ -187,7 +187,7 @@ R"HTML(
 <div class="tile" id="tile-vario"><div class="k">Vario</div><div class="v" id="t-vario">–</div><div class="s" id="t-mute"></div><canvas id="hgCv"></canvas></div>
 <div class="tile needgps" id="tile-speed"><div class="k">Ground speed</div><div class="v" id="t-speed"><span id="t-speedv">–</span></div><div class="s srow"><span id="t-track"></span><span class="cmp" hidden><svg viewBox="0 0 84 84" width="56" height="56" aria-hidden="true"><circle class="cring" cx="42" cy="42" r="33"/><g id="a-track" class="cmparrow"><path d="M42 26 L50 41 L45 41 L45 58 L39 58 L39 41 L34 41 Z"/></g><rect class="cb" x="31" y="1" width="22" height="22" rx="6"/><text class="cn" x="42" y="18">N</text><rect class="cb" x="61" y="31" width="22" height="22" rx="6"/><text class="cl" x="72" y="47">E</text><rect class="cb" x="31" y="61" width="22" height="22" rx="6"/><text class="cl" x="42" y="77">S</text><rect class="cb" x="1" y="31" width="22" height="22" rx="6"/><text class="cl" x="12" y="47">W</text></svg></span></div></div>
 <div class="tile needgps"><div class="k">Landing zone</div><div class="v vrow" id="t-lz"><span id="t-lzv">–</span><svg id="a-lz" class="arr" viewBox="-20 -20 40 40" aria-hidden="true" hidden><path d="M0 -19 L12 -4 L4.5 -4 L4.5 19 L-4.5 19 L-4.5 -4 L-12 -4 Z" fill="currentColor"/></svg></div><div class="s" id="t-lzs"></div></div>
-<div class="tile needgps" id="tile-wind"><div class="k">Wind</div><div class="v" id="t-wind">–</div><div class="windrow" id="wind-sockrow" hidden><span class="sockw" hidden><svg viewBox="0 0 84 84" width="92" height="92" aria-hidden="true"><g id="a-wind" class="sockg"><polygon class="so" points="24,78 60,78 56,60 28,60"/><polygon class="sw" points="28,60 56,60 53,42 31,42"/><polygon class="so" points="31,42 53,42 50,24 34,24"/><polygon class="sw" points="34,24 50,24 47,6 37,6"/><line class="sring" x1="22" y1="78" x2="62" y2="78"/></g></svg></span></div><div class="s" id="t-winds"></div></div>
+<div class="tile needgps" id="tile-wind" hidden><div class="k">Wind</div><div class="v" id="t-wind">–</div><div class="windrow" id="wind-sockrow" hidden><span class="sockw" hidden><svg viewBox="0 0 84 84" width="92" height="92" aria-hidden="true"><g id="a-wind" class="sockg"><polygon class="so" points="24,78 60,78 56,60 28,60"/><polygon class="sw" points="28,60 56,60 53,42 31,42"/><polygon class="so" points="31,42 53,42 50,24 34,24"/><polygon class="sw" points="34,24 50,24 47,6 37,6"/><line class="sring" x1="22" y1="78" x2="62" y2="78"/></g></svg></span></div><div class="s" id="t-winds"></div></div>
 <div class="tile needgps"><div class="k">Glide ratio</div><div class="v" id="t-glide">–</div><div class="s" id="t-glides"></div></div>
 <div class="tile"><div class="k">Battery</div><div class="v" id="t-batt">–</div><div class="s" id="t-batts"></div></div>
 </section>
@@ -515,7 +515,7 @@ function drawHeight(){
 }
 setInterval(pollHeight,3000);addEventListener('resize',drawHeight);
 
-let engShown=false;
+let engShown=false,windShown=false;
 // The alert strip: what the pilot must know in flight whichever tab or tile is showing, from the status alone.
 function setAlerts(s,G,hw,bm){
   const al=[];
@@ -578,6 +578,8 @@ function renderStatus(s,replay){
     txt('t-lzs',s.lz.valid?fH(s.lz.elev)+' MSL':'');
     // The wind speed is the main value; the direction it blows from (and where the figure came from) is the line under the
     // windsock, which appears once there is a direction of travel to turn it against.
+    // No wind measured yet: no wind tile and no windsock (the tile comes back when there is a value).
+    {const w=!!s.wind.valid;if(w!==windShown){windShown=w;$('#tile-wind').hidden=!w;layout()}}
     if(!s.wind.valid){txt('t-wind','unknown');setArrow('a-wind',null);txt('t-winds','')}
     else{txt('t-wind',fS(s.wind.speed));setArrow('a-wind',moving?s.wind.from+180-G.track:null);txt('t-winds','from '+Math.round(s.wind.from)+'° · '+s.wind.src)}
     $('#wind-sockrow').hidden=$('#tile-wind .sockw').hidden;

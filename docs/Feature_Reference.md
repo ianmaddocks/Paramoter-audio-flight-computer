@@ -492,7 +492,7 @@ By default the LZ is the spot where you stood before taking off. You can pick a 
 
 Where the wind comes from and how strong it is.
 
-While you are moving, a **windsock** at the right shows the wind as it would stream from a pole: the sock points the way the wind is blowing, relative to the way you are travelling (up = a tailwind pushing you straight ahead, down = a headwind, right = wind from your left), smoothed so it does not swing about. Under it: `from 270° · 18 km/h · takeoff`, a west wind. Standing still there is no direction of travel, so the tile shows `270°` instead of the sock. The word after the dot says how it was worked out: *takeoff*, *circling* or *manual*. Before any estimate it says `unknown`.
+While you are moving, a **windsock** at the right shows the wind as it would stream from a pole: the sock points the way the wind is blowing, relative to the way you are travelling (up = a tailwind pushing you straight ahead, down = a headwind, right = wind from your left), smoothed so it does not swing about. Under it: `from 270° · 18 km/h · takeoff`, a west wind. Standing still there is no direction of travel, so the tile shows `270°` instead of the sock. The word after the dot says how it was worked out: *takeoff*, *circling* or *manual*. Before any estimate there is no Wind tile at all; it appears with the first value.
 
 The vario has no wind sensor. It first assumes you took off into the wind (your takeoff run direction), then improves the estimate whenever you turn through about 270° by watching how your ground speed changes around the circle. If you know better, set the wind by hand in the Wind settings.
 

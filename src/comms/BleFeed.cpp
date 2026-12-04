@@ -23,15 +23,18 @@ const char* kManufacturerChar = "2A29";
 const char* kModelChar = "2A24";
 const char* kWatchService = "7A1E0001-5D3B-4C8E-9F21-6B0A2D9C4E10";
 const char* kWatchData = "7A1E0002-5D3B-4C8E-9F21-6B0A2D9C4E10";     // notify: WatchPacket.h
-const char* kWatchCommand = "7A1E0003-5D3B-4C8E-9F21-6B0A2D9C4E10";  // write: {1, vario mode}
+const char* kWatchCommand = "7A1E0003-5D3B-4C8E-9F21-6B0A2D9C4E10";  // write: {1, vario mode} or {2, volume step}
+const char* kWatchVolume = "7A1E0004-5D3B-4C8E-9F21-6B0A2D9C4E10";   // read, notify: vario volume %
 
 // Written from the Bluetooth task, acted on by the main loop.
 std::atomic<int> varioModeRequest{-1};
+std::atomic<int> volumeSteps{0};  // signed: +1 louder, -1 quieter, added up until taken
 
 class WatchCommandCallbacks : public NimBLECharacteristicCallbacks {
   void onWrite(NimBLECharacteristic* c) override {
     const std::string v = c->getValue();
     if (v.size() == 2 && v[0] == 1 && (uint8_t)v[1] <= 2) varioModeRequest = v[1];
+    if (v.size() == 2 && v[0] == 2) volumeSteps += (int8_t)v[1];
   }
 };
 
@@ -117,6 +120,9 @@ void BleFeed::beginWatchService() {
   NimBLEService* watch = server_->createService(kWatchService);
   watchData_ = watch->createCharacteristic(kWatchData, NIMBLE_PROPERTY::NOTIFY);
   watch->createCharacteristic(kWatchCommand, NIMBLE_PROPERTY::WRITE)->setCallbacks(new WatchCommandCallbacks());
+  watchVolume_ = watch->createCharacteristic(kWatchVolume, NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY);
+  const uint8_t vol = (uint8_t)g_cfg.varioVolume;
+  watchVolume_->setValue(&vol, 1);
   watch->start();
 }
 
@@ -154,6 +160,15 @@ void BleFeed::sendWatch(const NavState& nav, const Wind& wind, int batteryPct, i
 }
 
 int BleFeed::takeVarioModeRequest() { return varioModeRequest.exchange(-1); }
+
+int BleFeed::takeVolumeSteps() { return volumeSteps.exchange(0); }
+
+void BleFeed::sendVolume(int pct) {
+  if (!watchVolume_) return;
+  const uint8_t v = (uint8_t)constrain(pct, 0, 100);
+  watchVolume_->setValue(&v, 1);
+  watchVolume_->notify();
+}
 
 int BleFeed::clients() const { return server_ ? server_->getConnectedCount() : 0; }
 

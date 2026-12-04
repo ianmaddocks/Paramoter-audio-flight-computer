@@ -23,6 +23,8 @@ class BleFeed {
   int clients() const;
   void sendWatch(const NavState& nav, const Wind& wind, int batteryPct, int varioMode);
   int takeVarioModeRequest();  // 0..2 as written by the watch, or -1
+  int takeVolumeSteps();       // volume steps asked for by the watch since last time (+ louder)
+  void sendVolume(int pct);    // tells the watch the vario volume
 
  private:
   void sendGps(const NavState& nav, const GpsData& gps);
@@ -33,6 +35,7 @@ class BleFeed {
   NimBLEServer* server_ = nullptr;
   NimBLECharacteristic* tx_ = nullptr;
   NimBLECharacteristic* watchData_ = nullptr;
+  NimBLECharacteristic* watchVolume_ = nullptr;
   uint32_t lastWatchMs_ = 0;
   uint8_t watchSeq_ = 0;
   uint32_t lastGpsMs_ = 0;
