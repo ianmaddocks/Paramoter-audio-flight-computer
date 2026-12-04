@@ -334,8 +334,7 @@ void handleStatus() {
   JsonObject vol = doc["vol"].to<JsonObject>();  // volumes being applied now
   vol["speech"] = volume::speechPct();
   vol["vario"] = volume::varioPct();
-  vol["setSpeech"] = g_cfg.speechVolume;  // the settings: the watch changes them too
-  vol["setVario"] = g_cfg.varioVolume;
+  vol["set"] = g_cfg.speechVolume;  // the Volume setting (the watch changes it too)
 
   if (hw::hasGps()) {
     JsonObject gps = doc["gps"].to<JsonObject>();

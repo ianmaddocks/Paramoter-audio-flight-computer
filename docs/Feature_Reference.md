@@ -196,15 +196,17 @@ Auto, Light or Dark.
 
 Auto follows the light or dark setting of your phone. Light and Dark keep the page that way whatever the phone does. Default: Auto.
 
-### Speech volume
-How loud the spoken calls are.
+### Volume
+How loud the spoken calls are, and the base of the beeps.
 
-The scale runs from 0 (silent) to 100 (as loud as it goes). Use *Status* while adjusting. Default: 15 %.
+The scale runs from 0 (silent) to 100 (as loud as it goes). Use *Status* while adjusting. The + and - of the Volume tile on the page, and the watch bezel, change it. Default: 15 %.
 
-### Vario volume
-How loud the beeps are.
+The Volume tile shows the volume now applied (large), the *Adj. factor* (how much the background noise has raised it: ×1.0 is none) and the *Volume setting*.
 
-Set it so the beeps are clear over your engine noise or wind but not painful. The start-up beep is at this volume, so it is a quick way to check. Default: 10 %.
+### Vario volume (% of Volume)
+How loud the beeps are, as a percentage of the Volume.
+
+So the beeps and the voice move together when the Volume changes. 100 % beeps as loud as the voice; the range is 0 to 120 %. Set it so the beeps are clear over your engine noise or wind but not painful. The start-up beep is at this volume, so it is a quick way to check. Default: 67 % (10 against a Volume of 15). An older setting of the beeps' own volume is turned into this percentage at the update.
 
 ### Fastest volume change
 Stops the volume from changing suddenly.

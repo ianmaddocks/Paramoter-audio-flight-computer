@@ -130,7 +130,7 @@ void IgcLogger::writeSlow(const NavState& nav) {
                wind ? (int)lroundf(app.wind.speedMs() * 10.0f) : -1, (int)lroundf(app.battery.volts() * 100.0f),
                (int)app.battery.percent(), (int)app.battery.minutesLeftOrUnknown(), (unsigned)nav.sats,
                (int)lroundf(constrain(nav.hdop, 0.0f, 99.0f) * 10.0f), isfinite(noise) ? (int)lroundf(-noise) : 0,
-               (int)g_cfg.speechVolume, (int)g_cfg.varioVolume);
+               (int)g_cfg.speechVolume, (int)volume::varioSetPct());
 }
 
 // Keeps only the newest igcPreS samples; the buffer lives in RAM and is never written to flash.

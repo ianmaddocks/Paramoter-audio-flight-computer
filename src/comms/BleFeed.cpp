@@ -121,7 +121,7 @@ void BleFeed::beginWatchService() {
   watchData_ = watch->createCharacteristic(kWatchData, NIMBLE_PROPERTY::NOTIFY);
   watch->createCharacteristic(kWatchCommand, NIMBLE_PROPERTY::WRITE)->setCallbacks(new WatchCommandCallbacks());
   watchVolume_ = watch->createCharacteristic(kWatchVolume, NIMBLE_PROPERTY::READ | NIMBLE_PROPERTY::NOTIFY);
-  const uint8_t vol = (uint8_t)g_cfg.varioVolume;
+  const uint8_t vol = (uint8_t)g_cfg.speechVolume;
   watchVolume_->setValue(&vol, 1);
   watch->start();
 }

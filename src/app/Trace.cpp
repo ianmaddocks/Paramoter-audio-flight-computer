@@ -60,7 +60,7 @@ void update(uint32_t now) {
     const int speech = volume::speechPct(), vario = volume::varioPct();
     LOGD("VOL", "noise %.1f dBFS, auto %s: speech %d%% (set %d%%, %+d), vario %d%% (set %d%%, %+d)",
          mic::noiseDb(), hw::hasMic() && g_cfg.autoVolume ? "on" : "off", speech, (int)g_cfg.speechVolume,
-         speech - (int)g_cfg.speechVolume, vario, (int)g_cfg.varioVolume, vario - (int)g_cfg.varioVolume);
+         speech - (int)g_cfg.speechVolume, vario, (int)volume::varioSetPct(), vario - (int)volume::varioSetPct());
   }
   if (now - lastNavMs >= kNavIntervalMs) {
     lastNavMs = now;

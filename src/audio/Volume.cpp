@@ -22,6 +22,8 @@ float approach(float now, float want, float step) {
 
 }  // namespace
 
+uint8_t varioSetPct() { return (uint8_t)constrain((int)lroundf(g_cfg.speechVolume * g_cfg.varioVolumePct / 100.0f), 0, 100); }
+
 uint8_t wantedFor(uint8_t basePct) {
   if (!hw::hasMic() || !g_cfg.autoVolume || g_cfg.noiseLoudDb <= g_cfg.noiseQuietDb) return basePct;
   const float n = mic::noiseDb();
@@ -32,7 +34,7 @@ uint8_t wantedFor(uint8_t basePct) {
 
 void update(uint32_t nowMs) {
   const float wantSpeech = wantedFor((uint8_t)g_cfg.speechVolume);
-  const float wantVario = wantedFor((uint8_t)g_cfg.varioVolume);
+  const float wantVario = wantedFor(varioSetPct());
   if (gSpeech < 0) {  // power-on: start at the wanted volume
     gSpeech = wantSpeech;
     gVario = wantVario;

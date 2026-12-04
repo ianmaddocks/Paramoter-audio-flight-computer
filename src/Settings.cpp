@@ -48,8 +48,8 @@ const Field kFields[] = {
     E(speedUnit, "Units", "Speed", "km/h|mph|knots"),
     E(theme, "Units", "Appearance", "Auto|Light|Dark"),
 
-    I(speechVolume, "Audio", "Speech volume", "%", 0, 100),
-    I(varioVolume, "Audio", "Vario volume", "%", 0, 100),
+    I(speechVolume, "Audio", "Volume", "%", 0, 100),
+    I(varioVolumePct, "Audio", "Vario volume (% of Volume)", "%", 0, 120),
     I(volumeRampPctS, "Audio", "Fastest volume change (lower = gentler)", "%/s", 5, 500),
     ER(micMode, "Audio", "Microphone", "Auto-detect|Always present|Not fitted"),
     B(autoVolume, "Audio", "Raise volume with background noise"),
@@ -394,6 +394,12 @@ static void loadStored() {
   JsonObject root = doc.as<JsonObject>();
   if (root["serverSsid"].isNull() && !root["homeSsid"].isNull()) {
     root["serverSsid"] = root["homeSsid"];
+  }
+  // The vario volume was a volume of its own: now a percentage of the Volume (the old speech volume).
+  if (root["varioVolumePct"].isNull() && root["varioVolume"].is<int>()) {
+    const int base = root["speechVolume"] | 15;
+    const int old = root["varioVolume"];
+    root["varioVolumePct"] = base > 0 ? constrain((old * 100 + base / 2) / base, 0, 120) : 100;
   }
   // The old "Vario beeps enabled" master switch is gone: where it was off, switch off both beeps instead.
   if (root["varioEnabled"].is<bool>() && !root["varioEnabled"].as<bool>()) {

@@ -18,6 +18,9 @@ void update(uint32_t nowMs);
 uint8_t speechPct();
 uint8_t varioPct();
 
+// The vario tone's own setting: the Volume times "Vario volume (% of Volume)", at most 100 %.
+uint8_t varioSetPct();
+
 // Volume wanted for a base setting at the current noise level (before rate limiting).
 uint8_t wantedFor(uint8_t basePct);
 

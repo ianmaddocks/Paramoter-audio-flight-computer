@@ -18,7 +18,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import hil_test as h  # noqa: E402
 
 FLIGHT_SETTINGS = dict(autoVolume=True, volumeRampPctS=40, noiseQuietDb=-52.0, noiseLoudDb=-30.0, muteUntilFlight=True,
-                       speechVolume=20, varioVolume=20)
+                       speechVolume=20, varioVolumePct=100)
 
 # (seconds, noise dBFS, vertical speed m/s, note): the noise is the background noise the microphone would hear
 PLAN = [

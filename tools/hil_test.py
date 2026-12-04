@@ -877,14 +877,14 @@ def t_mute(v, a):
 def t_auto_volume(v, a):
     """Background noise raises both volumes between the two thresholds."""
     reset(v, baro="on", alt=GROUND_M, vz=0)
-    v.set(autoVolume=True, noiseQuietDb=-50, noiseLoudDb=-30, speechVolume=20, varioVolume=40)
+    v.set(autoVolume=True, noiseQuietDb=-50, noiseLoudDb=-30, speechVolume=40, varioVolumePct=50)
     try:
         out = []
-        for noise, sp, va in ((-60, 20, 40), (-40, 60, 70), (-20, 100, 100)):
+        for noise, sp, va in ((-60, 40, 20), (-40, 70, 60), (-20, 100, 100)):
             v.sim(noise=noise)
             m = v.mark()
-            _, mm = v.expect("VOL", rf"noise {noise:.1f} dBFS, auto on: speech (\d+)% \(set 20%, ([+-]\d+)\), "
-                             r"vario (\d+)% \(set 40%", m, timeout=8)
+            _, mm = v.expect("VOL", rf"noise {noise:.1f} dBFS, auto on: speech (\d+)% \(set 40%, ([+-]\d+)\), "
+                             r"vario (\d+)% \(set 20%", m, timeout=8)
             near(mm.group(1), sp, 1, f"speech volume at {noise} dBFS")
             near(mm.group(3), va, 1, f"vario volume at {noise} dBFS")
             out.append(f"{noise} dBFS -> {mm.group(1)}/{mm.group(3)}%")
@@ -892,10 +892,10 @@ def t_auto_volume(v, a):
         v.sim(noise=-20)
         m = v.mark()
         _, mm = v.expect("VOL", r"auto off: speech (\d+)%", m, timeout=8)
-        near(mm.group(1), 20, 0, "speech volume with auto-volume off")
+        near(mm.group(1), 40, 0, "speech volume with auto-volume off")
     finally:
         v.sim(noise="off")
-        v.set(autoVolume=False, speechVolume=a.volume, varioVolume=a.volume)
+        v.set(autoVolume=False, speechVolume=a.volume, varioVolumePct=100)
     return ", ".join(out)
 
 
@@ -3632,18 +3632,18 @@ def t_glide(v, a):
 def t_volume_ramp(v, a):
     """A volume change is applied gradually at the configured rate, never as a jump."""
     reset(v, baro="on", alt=GROUND_M, vz=0)
-    v.set(autoVolume=False, volumeRampPctS=500, varioVolume=10, speechVolume=10)
+    v.set(autoVolume=False, volumeRampPctS=500, varioVolumePct=100, speechVolume=10)
     try:
         time.sleep(1.0)
-        near(v.status()["vol"]["vario"], 10, 1, "volume before the change")
+        near(v.status()["vol"]["speech"], 10, 1, "volume before the change")
         v.set(volumeRampPctS=30)
         t0 = time.time()  # the ramp starts somewhere between t0 and t_set (the HTTP round trip is not instant)
-        v.set(varioVolume=100)
+        v.set(speechVolume=100)
         t_set = time.time()
         seen = []  # (time before the request, time after the reply, volume): the device read it in between
         while time.time() - t0 < 4.6:
             tb = time.time()
-            x = v.status()["vol"]["vario"]
+            x = v.status()["vol"]["speech"]
             seen.append((tb - t0, time.time() - t0, x))
             time.sleep(0.2)
         t_set -= t0
@@ -3661,11 +3661,11 @@ def t_volume_ramp(v, a):
         early = max(x for tb, ta, x in seen if ta < 1.0)
         mid = [x for tb, ta, x in seen if 1.2 < ta < 1.8]
         d0 = time.time()
-        v.set(varioVolume=10)
+        v.set(speechVolume=10)
         d_set = time.time()
         time.sleep(0.8)
         tb = time.time()
-        down = v.status()["vol"]["vario"]
+        down = v.status()["vol"]["speech"]
         ta = time.time()
         # a gradual fall at 30 %/s: no faster than that since the request began, no slower than it since it was applied
         if down < 100 - 30.0 * (ta - d0) - 6 or down > max(10.0, 100 - 30.0 * (tb - d_set)) + 12:
@@ -3673,7 +3673,7 @@ def t_volume_ramp(v, a):
                        f"from 100 %, expected a gradual fall at 30 %/s")
         return f"10 -> 100 %: {early} % within 1 s, {mid[0] if mid else '-'} % at 1.5 s, 100 % by 4.5 s; never faster or slower than 30 %/s; falls gradually too"
     finally:
-        v.set(volumeRampPctS=TEST_SETTINGS["volumeRampPctS"], varioVolume=a.volume, speechVolume=a.volume)
+        v.set(volumeRampPctS=TEST_SETTINGS["volumeRampPctS"], varioVolumePct=100, speechVolume=a.volume)
 
 
 def schema_keys(v):
@@ -3698,7 +3698,7 @@ def t_variant_no_gps(v, a):
         keys = schema_keys(v)
         extra = keys & {"readyMinSats", "lzMode", "glideRatio", "igcEnabled", "takeoffSpeedMs", "windManual",
                         "bleGps", "distUnit"}
-        missing = {"baroTakeoffGainM", "varioVolume", "landingTimeS", "heightUnit", "bleRateHz", "gpsMode"} - keys
+        missing = {"baroTakeoffGainM", "varioVolumePct", "landingTimeS", "heightUnit", "bleRateHz", "gpsMode"} - keys
         if extra or missing:
             raise Fail(f"settings without GPS: still listed {sorted(extra)}, wrongly removed {sorted(missing)}")
         v.action("emergency")
@@ -3763,7 +3763,7 @@ def t_variant_no_mic(v, a):
     """Vario without a microphone (switched off in the test build): set volume is used whatever
     the noise, battery still read, no spectrum, settings and page trimmed."""
     reset(v, baro="on", alt=GROUND_M, vz=0)
-    v.set(autoVolume=True, noiseQuietDb=-50, noiseLoudDb=-30, speechVolume=20, varioVolume=40)
+    v.set(autoVolume=True, noiseQuietDb=-50, noiseLoudDb=-30, speechVolume=40, varioVolumePct=50)
     try:
         batt = v.status()["batt"]["v"]
         v.sim(noise=-20)
@@ -3777,20 +3777,20 @@ def t_variant_no_mic(v, a):
         end = time.time() + 6
         while True:
             st = v.status()
-            if (st["vol"]["vario"], st["vol"]["speech"]) == (40, 20):
+            if (st["vol"]["vario"], st["vol"]["speech"]) == (20, 40):
                 break
             if time.time() > end:
-                raise Fail(f"volume without a microphone is {st['vol']}, expected the set 40 / 20 %")
+                raise Fail(f"volume without a microphone is {st['vol']}, expected the set 20 / 40 %")
             time.sleep(0.3)
         if st["hw"]["mic"] or "mic" in st:
             raise Fail(f"status without microphone: hw {st['hw']}, mic section {'mic' in st}")
-        v.expect("VOL", r"auto off: speech 20% \(set 20%, \+0\), vario 40%", m, timeout=8)
+        v.expect("VOL", r"auto off: speech 40% \(set 40%, \+0\), vario 20%", m, timeout=8)
         code, _ = v._open("/api/spectrum")
         if code != 204:
             raise Fail(f"spectrum without a microphone: HTTP {code}, expected 204 (nothing)")
         keys = schema_keys(v)
         extra = keys & {"autoVolume", "noiseQuietDb", "noiseLoudDb", "noiseReleaseS", "rpmMin", "rpmPulsesPerRev"}
-        missing = {"speechVolume", "varioVolume", "volumeRampPctS", "readyMinSats"} - keys
+        missing = {"speechVolume", "varioVolumePct", "volumeRampPctS", "readyMinSats"} - keys
         if extra or missing:
             raise Fail(f"settings without microphone: still listed {sorted(extra)}, wrongly removed {sorted(missing)}")
         time.sleep(2.5)
@@ -3808,7 +3808,7 @@ def t_variant_no_mic(v, a):
         return f"volume back to the set 40/20 % at -20 dBFS noise, {len(keys)} settings listed, no spectrum"
     finally:
         v.sim(hasMic=1, noise="off")
-        v.set(autoVolume=False, speechVolume=a.volume, varioVolume=a.volume)
+        v.set(autoVolume=False, speechVolume=a.volume, varioVolumePct=100)
 
 
 def check_tile_layout(p, gps, mic, eng=False):
@@ -4240,21 +4240,21 @@ def t_ui_flight(v, a):
     p.wait_text("ready-t", r"^Waiting for satellites$")
     p.wait_text("ready-s", r"^4 / 6 satellites$")
     p.wait_text("t-speedv", r"^0 km/h$", 8, "weak-fix speed shown as 0")
-    # the Volume tile: the volume being applied, and + / - that change the vario and speech volume settings together
+    # the Volume tile: the volume being applied, and + / - that change the Volume setting
     p.wait_text("t-vol", r"^\d+ %$", 8, "Volume tile shows the applied volume")
     before = v.settings()
     p.click("#b-volp")
     p.click("#b-volp")
     time.sleep(2.5)
     after = v.settings()
-    if after["varioVolume"] != min(100, before["varioVolume"] + 10) or after["speechVolume"] != min(100, before["speechVolume"] + 10):
-        raise Fail(f"web page: two taps of + changed the volumes {before['varioVolume']}/{before['speechVolume']} -> {after['varioVolume']}/{after['speechVolume']}, expected +10 each")
+    if after["speechVolume"] != min(100, before["speechVolume"] + 10) or after["varioVolumePct"] != before["varioVolumePct"]:
+        raise Fail(f"web page: two taps of + changed the Volume {before['speechVolume']} -> {after['speechVolume']}, expected +10 (vario % {before['varioVolumePct']} -> {after['varioVolumePct']}, expected unchanged)")
     p.click("#b-volm")
     p.click("#b-volm")
     time.sleep(2.5)
     back = v.settings()
-    if back["varioVolume"] != before["varioVolume"] or back["speechVolume"] != before["speechVolume"]:
-        raise Fail(f"web page: two taps of - did not restore the volumes: {back['varioVolume']}/{back['speechVolume']}")
+    if back["speechVolume"] != before["speechVolume"]:
+        raise Fail(f"web page: two taps of - did not restore the Volume: {back['speechVolume']}")
     return "banner, 12 tiles incl. Volume with + and -, height graph and layout correct; speed, vario, battery and GPS changes followed"
 
 
@@ -5498,7 +5498,7 @@ def isolate(v, a):
     test cannot leave anything behind for the next one to trip over (or, worse, to pass because of)."""
     v.sim(off=1)
     v.sim(reset=1)
-    v.set(**TEST_SETTINGS, speechVolume=a.volume, varioVolume=a.volume)
+    v.set(**TEST_SETTINGS, speechVolume=a.volume, varioVolumePct=100)
 
 
 def outside(v):

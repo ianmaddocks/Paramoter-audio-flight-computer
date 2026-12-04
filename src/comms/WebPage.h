@@ -206,7 +206,7 @@ R"HTML(
 <section class="tiles more" id="tilesMore">
 <div class="tile needgps"><div class="k">GPS</div><div class="v" id="t-gps">–</div><div class="s" id="t-gpss"></div></div>
 <div class="tile needmic"><div class="k">Engine RPM</div><div class="v" id="t-rpm">–</div><div class="s" id="t-rpms"></div></div>
-<div class="tile" id="tile-volume"><div class="k">Volume</div><div class="vrow volrow"><span class="v" id="t-vol">–</span><span class="volb"><button type="button" id="b-volm" data-d="-5" aria-label="Quieter">−</button><button type="button" id="b-volp" data-d="5" aria-label="Louder">+</button></span></div><div class="s" id="t-vols"></div></div>
+<div class="tile" id="tile-volume"><div class="k">Volume</div><div class="vrow volrow"><span class="v" id="t-vol">–</span><span class="volb"><button type="button" id="b-volm" data-d="-5" aria-label="Quieter">−</button><button type="button" id="b-volp" data-d="5" aria-label="Louder">+</button></span></div><div class="s" id="t-volf"></div><div class="s" id="t-vols"></div></div>
 <div class="tile needmic" id="tile-noise" hidden><div class="k">Background noise</div><div class="v" id="t-noise">–</div><div class="s" id="t-noises"></div></div>
 </section>
  </div>
@@ -615,11 +615,14 @@ function renderStatus(s,replay){
       txt('t-noise',s.mic.noise!=null?s.mic.noise.toFixed(0)+' dBFS':'–');
       txt('t-noises',s.mic.ok?'vario vol '+s.vol.vario+'%'+(replay&&s.vol.speech!=null?' · speech '+s.vol.speech+'%':''):'');
     }
-    // The volume settings can be changed from the watch: the page follows (unless it has a change of its own not yet saved).
-    if(s.vol&&!replay&&s.vol.setVario!=null&&!saveInFlight&&$('#saveState').textContent!=='Unsaved changes'){
-      for(const [k,v] of [['varioVolume',s.vol.setVario],['speechVolume',s.vol.setSpeech]])if(cfg[k]!==v){cfg[k]=v;const f=schema.find(x=>x.k===k);if(f)syncInputs(f)}}
-    if(s.vol){txt('t-vol',s.vol.vario+' %');
-      txt('t-vols','speech '+s.vol.speech+' %'+(!replay&&cfg.varioVolume!=null&&cfg.varioVolume!==s.vol.vario?' · set '+cfg.varioVolume+' %':''))}
+    // The Volume setting can be changed from the watch: the page follows (unless it has a change of its own not yet saved).
+    if(s.vol&&!replay&&s.vol.set!=null&&!saveInFlight&&$('#saveState').textContent!=='Unsaved changes'&&cfg.speechVolume!==s.vol.set){
+      cfg.speechVolume=s.vol.set;const f=schema.find(x=>x.k==='speechVolume');if(f)syncInputs(f)}
+    // The Volume tile: the volume being applied (the setting plus the boost for background noise), the boost as a factor, and the setting.
+    if(s.vol){const set=s.vol.set!=null?s.vol.set:s.vol.speechSet;
+      txt('t-vol',s.vol.speech+' %');
+      txt('t-volf','Adj. factor '+(set>0?'×'+(s.vol.speech/set).toFixed(1):'–'));
+      txt('t-vols','Volume setting '+(set!=null?set:'–')+' %')}
     if(!replay){
     txt('hver',(s.version||'unknown')+(s.debug?' debug':''));
 //    txt('sys','Uptime '+fT(s.uptime)+' · heap '+Math.round(s.heap/1024)+' kB · Bluetooth clients '+s.ble+' · baro '+(s.baro.ok?(s.baro.pressure/100).toFixed(1)+' hPa':'missing'));
@@ -637,11 +640,11 @@ function syncInputs(f){
     if(f.t==='bool')i.checked=!!cfg[f.k];else if(f.t==='enum'||f.t==='str')i.value=cfg[f.k];
     else if(f.t!=='list')i.value=rnd(cfg[f.k]*c.f,f.t==='double'?7:f.t==='int'?0:c.d)});
 }
-// The + and - in the Volume tile change the vario volume and the speech volume setting together, 5 points a tap.
+// The + and - in the Volume tile change the Volume setting (the vario tone follows, being a percentage of it), 5 points a tap.
 document.querySelectorAll('.volb button').forEach(b=>b.onclick=()=>{
   if(!schema.length)return;
-  for(const k of ['varioVolume','speechVolume']){const f=schema.find(x=>x.k===k);if(f)setVal(f,Math.max(0,Math.min(100,(+cfg[k]||0)+(+b.dataset.d))))}
-  if(cfg.varioVolume!=null)txt('t-vols','set '+cfg.varioVolume+' %')});
+  const f=schema.find(x=>x.k==='speechVolume');if(f)setVal(f,Math.max(0,Math.min(100,(+cfg.speechVolume||0)+(+b.dataset.d))));
+  if(cfg.speechVolume!=null)txt('t-vols','Volume setting '+cfg.speechVolume+' %')});
 function setVal(f,v){
   if(cfg[f.k]===v)return;
   cfg[f.k]=v;saveRevision++;txt('saveState','Unsaved changes');syncInputs(f);
@@ -1108,7 +1111,7 @@ function replayStatus(i){
     wind:sl.wd>=0?{valid:true,from:sl.wd,speed:sl.ws/10,src:'log'}:{valid:false},
     ready:true,notReady:'',minSats:cfg.readyMinSats||6,
     batt:{v:sl.bv/100,pct:sl.bp,min:sl.bm>=0?sl.bm:null},
-    mic:{ok:!!(sl.flags&16),rpm:f.rpm,raw:f.rpm,conf:5,noise:-sl.noise},vol:{vario:f.vv!=null?f.vv:(cfg.varioVolume||0),speech:f.sv,varioSet:sl.vs,speechSet:sl.ss},
+    mic:{ok:!!(sl.flags&16),rpm:f.rpm,raw:f.rpm,conf:5,noise:-sl.noise},vol:{vario:f.vv!=null?f.vv:0,speech:f.sv,set:sl.ss},
     baro:{ok:!!(sl.flags&8),pressure:101325},wifi:null};
   return s;
 }
