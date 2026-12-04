@@ -615,6 +615,9 @@ function renderStatus(s,replay){
       txt('t-noise',s.mic.noise!=null?s.mic.noise.toFixed(0)+' dBFS':'–');
       txt('t-noises',s.mic.ok?'vario vol '+s.vol.vario+'%'+(replay&&s.vol.speech!=null?' · speech '+s.vol.speech+'%':''):'');
     }
+    // The volume settings can be changed from the watch: the page follows (unless it has a change of its own not yet saved).
+    if(s.vol&&!replay&&s.vol.setVario!=null&&!saveInFlight&&$('#saveState').textContent!=='Unsaved changes'){
+      for(const [k,v] of [['varioVolume',s.vol.setVario],['speechVolume',s.vol.setSpeech]])if(cfg[k]!==v){cfg[k]=v;const f=schema.find(x=>x.k===k);if(f)syncInputs(f)}}
     if(s.vol){txt('t-vol',s.vol.vario+' %');
       txt('t-vols','speech '+s.vol.speech+' %'+(!replay&&cfg.varioVolume!=null&&cfg.varioVolume!==s.vol.vario?' · set '+cfg.varioVolume+' %':''))}
     if(!replay){

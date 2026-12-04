@@ -441,13 +441,15 @@ void appLoop() {
   app.ble.sendWatch(app.nav, app.wind, app.battery.percent(), varioMode());
   const int watchMode = app.ble.takeVarioModeRequest();
   if (watchMode >= 0 && watchMode != varioMode()) actionSetVarioMode(watchMode);
-  // Vario volume from the watch bezel, 5 % a step. Saved once the turning has stopped, not at every step.
+  // Volume from the watch bezel, 5 % a step, for the vario tone and speech together (as the + and - of the page's Volume tile).
+  // Saved once the turning has stopped, not at every step.
   static uint32_t volumeSaveAtMs = 0;
   if (const int steps = app.ble.takeVolumeSteps()) {
     g_cfg.varioVolume = constrain((int)g_cfg.varioVolume + steps * 5, 0, 100);
+    g_cfg.speechVolume = constrain((int)g_cfg.speechVolume + steps * 5, 0, 100);
     app.ble.sendVolume(g_cfg.varioVolume);
     volumeSaveAtMs = millis() | 1;
-    LOGI("BLE", "watch set vario volume %d %%", (int)g_cfg.varioVolume);
+    LOGI("BLE", "watch set volume: vario %d %%, speech %d %%", (int)g_cfg.varioVolume, (int)g_cfg.speechVolume);
   }
   if (volumeSaveAtMs && millis() - volumeSaveAtMs > 3000) {
     volumeSaveAtMs = 0;
