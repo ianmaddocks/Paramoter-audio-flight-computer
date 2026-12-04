@@ -129,7 +129,7 @@ The Battery tile shows the time left and the percentage (for example `~2h 30m`, 
 | What happens | Likely reason |
 |---|---|
 | No beeps on the ground | *Mute until flight* is on (the default) and takeoff has not been detected yet. |
-| No beeps in flight | The beeps are muted (the Vario tile says `muted`; press the button), or *Climb beeps* (or *Sink alarm*) is off, or the volume is 0. |
+| No beeps in flight | The beeps are muted (the Vario tile says `muted`; press the button), or *Climb beeps* (or *Sink beeps*) is off, or the volume is 0. |
 | Banner says `Vario settling` for a long time | The vario is being moved or is in a draught. Keep it still for a few seconds. |
 | Banner says `Barometer not working` | The barometer is not detected; check its wiring. |
 | "Take off" never comes | You have not climbed 50 feet yet, or the climb was slower than *Ground level held ...* (default 0.5 m/s). |

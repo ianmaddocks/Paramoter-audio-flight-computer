@@ -66,9 +66,9 @@ const Field kFields[] = {
 
     B(muteUntilFlight, "Vario", "Mute until flight"),
     B(varioClimbBeeps, "Vario", "Climb beeps"),
-    B(varioSinkAlarm, "Vario", "Sink alarm"),
+    B(varioSinkAlarm, "Vario", "Sink beeps"),
     FL(climbThreshold, "Vario", "Climb threshold", "m/s", 0.0f, 5.0f),
-    FL(sinkThreshold, "Vario", "Sink alarm threshold", "m/s", -10.0f, 0.0f),
+    FL(sinkThreshold, "Vario", "Sink threshold", "m/s", -10.0f, 0.0f),
     FL(varioBaseHz, "Vario tuning", "Base tone", "Hz", 200.0f, 2000.0f),
     FL(varioHzPerMs, "Vario tuning", "Tone rise per m/s", "Hz", 0.0f, 400.0f),
     FL(varioAccelNoise, "Vario tuning", "Responsiveness (higher = faster, noisier)", "", 0.05f, 10.0f),

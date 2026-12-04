@@ -306,25 +306,46 @@ void actionResetFlight() {
   LOGI("APP", "Flight state reset by the pilot");
 }
 
-void actionToggleMute() {
-  app.varioMuted = !app.varioMuted;
-  speech::say(Priority::Urgent, app.varioMuted ? "vario_muted" : "vario_on");
-}
+// The vario button on the page is a shortcut to the settings of the Vario group, and kept: Off is Climb beeps, Sink beeps and
+// Mute until flight all off; Auto is the beeps on with Mute until flight on; On is the beeps on with Mute until flight off.
+// So the mode is read from the settings (both beeps off is Off, however it got that way).
+int varioMode() { return !g_cfg.varioClimbBeeps && !g_cfg.varioSinkAlarm ? 0 : g_cfg.muteUntilFlight ? 1 : 2; }
 
-// The vario button on the page: Off (muted), Auto (the "mute until flight" setting on) or On (beeps on the ground
-// too). Auto and On are the setting and are kept; Off is the mute, which a restart clears, so the vario is never
-// left silent from one day to the next.
-int varioMode() { return app.varioMuted ? 0 : g_cfg.muteUntilFlight ? 1 : 2; }
+namespace {
+// The beeps settings from before the vario was turned Off, put back when it is turned on again (lost at a restart: then both on).
+struct BeforeOff {
+  bool valid = false, climb = true, sink = true;
+  int mode = 1;
+} gBeforeOff;
+}  // namespace
 
 void actionSetVarioMode(int mode) {
   if (mode < 0 || mode > 2) return;
-  app.varioMuted = mode == 0;
-  if (mode != 0 && g_cfg.muteUntilFlight != (mode == 1)) {
+  const int now = varioMode();
+  if (mode == 0) {
+    if (now != 0) {
+      gBeforeOff.valid = true;
+      gBeforeOff.climb = g_cfg.varioClimbBeeps;
+      gBeforeOff.sink = g_cfg.varioSinkAlarm;
+      gBeforeOff.mode = now;
+    }
+    g_cfg.varioClimbBeeps = false;
+    g_cfg.varioSinkAlarm = false;
+    g_cfg.muteUntilFlight = false;
+  } else {
+    if (now == 0) {
+      g_cfg.varioClimbBeeps = gBeforeOff.valid ? gBeforeOff.climb : true;
+      g_cfg.varioSinkAlarm = gBeforeOff.valid ? gBeforeOff.sink : true;
+    }
     g_cfg.muteUntilFlight = mode == 1;
-    settings::save();
   }
+  app.varioMuted = varioMode() == 0;
+  settings::save();
   speech::say(Priority::Urgent, mode == 0 ? "vario_muted" : "vario_on");
 }
+
+// The push button (three presses) and the old mute action: Off, or back to what it was before.
+void actionToggleMute() { actionSetVarioMode(varioMode() == 0 ? (gBeforeOff.valid ? gBeforeOff.mode : 1) : 0); }
 
 const char* appNotReadyReason() {
   const NavState& n = app.nav;
@@ -360,7 +381,6 @@ void testResetFlight() {
   app.heightHistory = HeightHistory();
   app.flights = 0;
   app.moving.reset();
-  app.varioMuted = false;
   alerts::reset();
   trace::reset();
   uievents::reset();
@@ -429,6 +449,7 @@ void appLoop() {
   if (now - lastSoundMs >= kSoundTickMs) {
     lastSoundMs = now;
     volume::update(now);
+    app.varioMuted = varioMode() == 0;  // both beeps off in the settings
     variosound::update(now, app.nav, app.varioMuted);
   }
   if (now - lastTickMs >= kTickMs) {

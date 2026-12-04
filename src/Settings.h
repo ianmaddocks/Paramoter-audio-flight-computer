@@ -34,7 +34,7 @@ struct Settings {
   bool showEngTiles = false;  // show the Background noise tile and the RPM confidence on the flight tab (tuning data)
   bool spectrumEnabled = false;  // show the Spectrum tab (needs a build with the spectrum feature)
 
-  bool muteUntilFlight = true;  // no vario beeps or sink alarm until the takeoff has been detected (and again after landing)
+  bool muteUntilFlight = true;  // no vario beeps until the takeoff has been detected (and again after landing)
   bool varioClimbBeeps = true;
   bool varioSinkAlarm = true;
   float climbThreshold = 0.3f;

@@ -142,12 +142,12 @@ The stronger the lift, the higher the pitch and the faster the beeps. A gentle +
 
 Beeps start above the *Climb threshold*. The pitch is *Base tone* plus *Tone rise per m/s* for every m/s of climb. Beeps pause while the vario is speaking.
 
-### Sink alarm
+### Sink beeps
 A steady low tone when you are sinking fast.
 
 Sinking faster than 2 m/s gives a continuous low tone that gets lower the faster you sink. It is a warning, so it cannot be missed.
 
-It starts below the *Sink alarm threshold*.
+It starts below the *Sink threshold*.
 
 ### Height calls
 The vario says your height as you pass set heights.
@@ -243,14 +243,14 @@ The volume rises with the noise within about a second, but only falls at this sl
 ## Settings: Vario
 
 ### Mute until flight
-No beeps and no sink alarm until takeoff has been detected, and none again after landing. Spoken calls are not affected. The *Vario* button on the page changes it too (Auto = on, On = off). Default: On.
+No beeps (climb or sink) until takeoff has been detected, and none again after landing. Spoken calls are not affected. The *Vario* button on the page changes it too (Auto = on, On = off), and Off sets this and both beep settings off (the button puts them back). Default: On.
 
 ### Climb beeps
 Switch the climb beeps on or off.
 
-Turn off if you want only the sink alarm. Default: On.
+Turn off if you want only the sink beeps. Default: On.
 
-### Sink alarm
+### Sink beeps
 Switch the sink warning tone on or off.
 
 Turn off if you find it distracting while descending deliberately. Default: On.
@@ -260,7 +260,7 @@ How fast you must climb before the beeps start.
 
 For example, at 0.3 m/s the beeps start once you climb faster than 0.3 m/s. Raise it to ignore weak lift; lower it to hear every hint of it. Default: 0.3 m/s.
 
-### Sink alarm threshold
+### Sink threshold
 How fast you must sink before the sink tone starts.
 
 For example, at -2.0 m/s, sinking faster than 2 m/s starts the tone. Closer to zero (-1.0) warns sooner. Default: -2.0 m/s.

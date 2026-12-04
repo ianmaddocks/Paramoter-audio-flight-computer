@@ -51,7 +51,7 @@ What the vario remembers when it is switched on again in flight:
 
 **Vario**
 - Rising beeps when climbing faster than the climb threshold (default +0.3 m/s). Higher pitch and faster beeps mean stronger lift.
-- A continuous low tone when sinking faster than the sink alarm threshold (default −2.0 m/s).
+- A continuous low tone when sinking faster than the sink threshold (default −2.0 m/s).
 - Beeps pause while speech is playing.
 
 **Automatic calls**
