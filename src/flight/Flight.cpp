@@ -195,7 +195,11 @@ FlightEvent Flight::update(uint32_t now, const Baro& baro, const GpsData& gps, N
     n.lzElevM = groundAlt_;
   }
   n.aglOk = g_cfg.lzMode == LZ_MANUAL || groundValid_;
-  n.aglM = (g_cfg.lzMode == LZ_MANUAL || groundValid_) ? alt - n.lzElevM : 0.0f;
+  // Height above the ground from the barometer alone, against the pressure at the ground before take-off: the GPS height (which sets
+  // the datum of alt) can be tens of metres out and move by that much in a flight, and was seen to make the height wrong by 30 m or
+  // more. A manual landing zone is a height above sea level, so that one still goes by alt.
+  if (g_cfg.lzMode != LZ_MANUAL && groundStdValid_ && n.baroOk) n.aglM = n.altStdM - groundStd_;
+  else n.aglM = (g_cfg.lzMode == LZ_MANUAL || groundValid_) ? alt - n.lzElevM : 0.0f;
 
   if (flying_ && ev == FlightEvent::None) {
     const uint32_t needMs = landingHoldMs(n.speedOk, n.speedMs, g_cfg.landingSpeedMs, n.baroOk, n.varioMs, n.aglM,

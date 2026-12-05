@@ -20,6 +20,7 @@ struct Settings {
 
   int32_t micMode = MIC_AUTO;  // whether a microphone is fitted: found by a test of the pin at start-up
   int32_t speechVolume = 15;    // the "Volume" (the key keeps its old name, so stored values carry over): speech, and the base of the vario tone
+  int32_t volumeMaxPct = 70;    // background noise raises the volumes towards this, not to 100 %
   int32_t varioVolumePct = 67;  // the vario tone as a percentage of the Volume, 0..120 (before: a volume of its own)
   int32_t volumeRampPctS = 40;  // fastest change of the applied volume, % per second
   bool autoVolume = true;

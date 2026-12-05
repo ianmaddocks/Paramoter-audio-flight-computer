@@ -140,7 +140,13 @@ void BleFeed::sendWatch(const NavState& nav, const Wind& wind, int batteryPct, i
   d.seq = watchSeq_++;
   d.batteryPct = constrain(batteryPct, 0, 100);
   d.varioMode = varioMode;
-  d.aglM = nav.aglM;
+  // Above 100 ft (30 m) the height goes to the watch to the nearest 5 ft (2 m): it does not flicker with every bit of baro noise.
+  if (g_cfg.heightUnit == HU_METRES) {
+    d.aglM = nav.aglM > 30.0f ? roundf(nav.aglM / 2.0f) * 2.0f : nav.aglM;
+  } else {
+    const float ft = nav.aglM * 3.28084f;
+    d.aglM = ft > 100.0f ? roundf(ft / 5.0f) * 5.0f / 3.28084f : nav.aglM;
+  }
   d.varioMs = nav.varioMs;
   d.flightTimeS = nav.flightTimeS;
   d.windFromDeg = wind.fromDeg();

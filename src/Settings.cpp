@@ -50,6 +50,7 @@ const Field kFields[] = {
 
     I(speechVolume, "Audio", "Volume", "%", 0, 100),
     I(varioVolumePct, "Audio", "Vario volume (% of Volume)", "%", 0, 120),
+    I(volumeMaxPct, "Audio", "Highest volume with background noise", "%", 10, 100),
     I(volumeRampPctS, "Audio", "Fastest volume change (lower = gentler)", "%/s", 5, 500),
     ER(micMode, "Audio", "Microphone", "Auto-detect|Always present|Not fitted"),
     B(autoVolume, "Audio", "Raise volume with background noise"),

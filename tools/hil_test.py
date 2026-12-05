@@ -548,7 +548,7 @@ def near(value, target, tol, what):
 # Settings the tests run with (the vario's own are restored afterwards).
 TEST_SETTINGS = dict(
     heightUnit=0, distUnit=0, speedUnit=0, autoVolume=False, volumeRampPctS=500, glideShortS=1, glideLongS=20, noiseQuietDb=-50, noiseLoudDb=-30,
-    muteUntilFlight=False, varioClimbBeeps=True, varioSinkAlarm=True,
+    volumeMaxPct=100, muteUntilFlight=False, varioClimbBeeps=True, varioSinkAlarm=True,
     climbThreshold=0.3, sinkThreshold=-2.0, varioBaseHz=700, varioHzPerMs=100, varioAccelNoise=1.0,
     boundariesUp="15.24,30.48", boundaries="15.24,30.48", boundaryStepM=152.4, boundaryHystM=3.0,
     boundaryClimbing=True, boundaryDescending=True, heightIntervalS=0, flightTimeIntervalMin=0,

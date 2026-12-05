@@ -228,9 +228,14 @@ The noise level at or below which the normal volume is used.
 Read the Background noise tile when it is quiet (for example -52 dBFS) and enter that. Default: -52 dBFS.
 
 ### Noise for full volume
-The noise level at which the volume reaches 100 %.
+The noise level at which the volume reaches the *Highest volume with background noise*.
 
-Read the tile with the engine at full power in flight (for example -30 dBFS) and enter that. Halfway between the two noise levels you get half-way between your set volume and 100 %. Default: -30 dBFS.
+Read the tile with the engine at full power in flight (for example -30 dBFS) and enter that. Halfway between the two noise levels you get half-way between your set volume and the highest volume. Default: -30 dBFS.
+
+### Highest volume with background noise
+The most the noise can raise the volume to.
+
+In a loud engine the microphone can sit above the full-volume noise level for the whole flight, which would keep the voice and beeps at 100 %. This stops the rise at a volume you find comfortable. A volume you set above it is left as it is. Default: 70 %.
 
 ### Volume fall time after noise drops
 How slowly the volume comes back down after a loud moment.
@@ -838,6 +843,8 @@ Records each flight to a file you can download.
 From takeoff to landing the vario saves a track you can open in the usual flight-analysis sites, for example igcviewer.bgaladder.net. Download them on the Logs & system tab. Default: On.
 
 The oldest logs are deleted automatically if the memory gets short.
+
+The **Replay** button next to a log plays it back on the Flight screen. A map (it needs internet on the phone) shows the track coloured by height above ground, from blue (low) to red (high), with your areas (restricted ones red, safe ones green) and the aircraft. Under the tiles are the volume chart and the engine RPM chart, each with a line at the point being replayed.
 
 ### IGC pressure altitude referenced to GPS
 Keeps the logged height from showing odd negative values.

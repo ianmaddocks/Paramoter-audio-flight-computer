@@ -29,7 +29,8 @@ uint8_t wantedFor(uint8_t basePct) {
   const float n = mic::noiseDb();
   if (isnan(n)) return basePct;  // nothing measured yet
   const float t = constrain((n - g_cfg.noiseQuietDb) / (g_cfg.noiseLoudDb - g_cfg.noiseQuietDb), 0.0f, 1.0f);
-  return (uint8_t)lroundf(basePct + (100 - basePct) * t);
+  const float top = fmaxf((float)basePct, (float)g_cfg.volumeMaxPct);  // a volume set above the limit stays as it is
+  return (uint8_t)lroundf(basePct + (top - basePct) * t);
 }
 
 void update(uint32_t nowMs) {

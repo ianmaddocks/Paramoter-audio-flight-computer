@@ -134,7 +134,10 @@ body.replay #flightActions,body.replay #groundActions,body.replay #b-fs{display:
 .rprow{display:flex;gap:8px;align-items:center;margin:8px 0 4px}
 .rprow input[type=range]{flex:1;min-width:0}
 .rprow button{min-width:56px}
-#rpVol{width:100%;height:84px;display:block;margin-top:6px}
+#rpVol,#rpRpm{width:100%;height:84px;display:block;margin-top:6px}
+#rpMap{height:300px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);margin-top:6px}
+#rpMap[hidden],#rpCharts[hidden]{display:none}
+.rpbar{display:inline-block;width:110px;height:8px;vertical-align:middle;border-radius:4px;background:linear-gradient(90deg,hsl(240,85%,50%),hsl(180,85%,50%),hsl(120,85%,50%),hsl(60,85%,50%),hsl(0,85%,50%))}
 #helpDoc{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 #helpDoc h1{font-size:20px;margin:14px 0 6px}#helpDoc h2{font-size:17px;margin:18px 0 6px}#helpDoc h3{font-size:15px;margin:14px 0 4px}
 #helpDoc h4,#helpDoc h5,#helpDoc h6{font-size:14px;margin:10px 0 4px}
@@ -179,7 +182,7 @@ R"HTML(
 <section class="card" id="replayBar" hidden><b>Replay</b> <span class="mut" id="rpName"></span>
 <div class="rprow"><button id="rpPlay">Pause</button><input type="range" id="rpSlider" min="0" max="1" value="0" step="1" aria-label="Position in the flight"><button id="rpSpeed">1×</button><button id="rpExit" class="dng">Exit</button></div>
 <div class="mut" id="rpTime"></div>
-<canvas id="rpVol" height="84"></canvas><div class="mut" id="rpVolTxt"></div></section>
+<div id="rpMap" hidden></div><p class="mut" id="rpMapMsg"></p><div class="mut" id="rpLegend"></div></section>
 <div id="ready" class="ready wait"><b id="ready-t">Checking…</b><span id="ready-s"></span></div>
 <div id="alerts" class="alerts" role="alert" aria-live="assertive"></div>
 <section class="tiles" id="tilesMain">
@@ -209,6 +212,7 @@ R"HTML(
 <div class="tile" id="tile-volume"><div class="k">Volume</div><div class="vrow volrow"><span class="v" id="t-vol">–</span><span class="volb"><button type="button" id="b-volm" data-d="-5" aria-label="Quieter">−</button><button type="button" id="b-volp" data-d="5" aria-label="Louder">+</button></span></div><div class="s" id="t-volf"></div><div class="s" id="t-vols"></div></div>
 <div class="tile needmic" id="tile-noise" hidden><div class="k">Background noise</div><div class="v" id="t-noise">–</div><div class="s" id="t-noises"></div></div>
 </section>
+<section class="card" id="rpCharts" hidden><h2>Volume</h2><canvas id="rpVol" height="84"></canvas><div class="mut" id="rpVolTxt"></div><h2>Engine RPM</h2><canvas id="rpRpm" height="84"></canvas><div class="mut" id="rpRpmTxt"></div></section>
  </div>
 <div id="settingsPage" class="page" role="tabpanel" hidden>
 <section id="settings"></section>
@@ -1066,10 +1070,11 @@ function parseIgc(text){
       if(!d.first)d.first=slow;if(d.fix.length)d.fix[d.fix.length-1].slow=slow;
     }else if(l.startsWith('LXPVGND,'))d.gnd=+l.slice(8);
     else if(l.startsWith('LXPVLZ,')&&!l.endsWith('none')){const q=l.slice(7).split(',').map(Number);d.lz={lat:q[0],lon:q[1],elev:q[2]}}
-    else if(l.startsWith('LXPVVOL,')){const q=l.slice(8).split(',').map(Number);d.vol={quiet:q[0],loud:q[1],auto:q[2]===1,ramp:q[3]}}
+    else if(l.startsWith('LXPVVOL,')){const q=l.slice(8).split(',').map(Number);d.vol={quiet:q[0],loud:q[1],auto:q[2]===1,ramp:q[3],max:q[4]!=null?q[4]:100}}
     else if(l==='LXPVSTART')d.start=d.fix.length;
     else if(l==='LXPVEND')d.end=d.fix.length-1;
   }
+  {const n0=Math.max(1,Math.min(10,d.start>0?d.start:10,d.fix.length));let sm=0;for(let k=0;k<n0;k++)sm+=d.fix[k].alt;d.g0=sm/n0}  // ground: the pressure altitude before take-off
   return d;
 }
 const rpDist=(a,b)=>Math.hypot((b.lat-a.lat)*111320,(b.lon-a.lon)*111320*Math.cos(a.lat*Math.PI/180));
@@ -1099,7 +1104,7 @@ function rpGlide(F,i,w){
 }
 function replayStatus(i){
   const d=rp.d,F=d.fix,f=F[i],sl=f.slow||d.first||{flags:8,wd:-1,ws:-1,bv:0,bp:0,bm:-1,sats:0,hdop:99,noise:0};
-  const gnd=d.gnd!=null?d.gnd:F[0].alt,flying=i>=d.start&&(d.end<0||i<d.end),landed=d.end>=0&&i>=d.end;
+  const gnd=d.g0,flying=i>=d.start&&(d.end<0||i<d.end),landed=d.end>=0&&i>=d.end;
   const speed=rpSpeed(F,i),track=rpTrack(F,i),j=i>0?rpBack(F,i,5):0;
   const gs=cfg.glideShortS||3,gl=cfg.glideLongS||20;
   const s={hw:rp.hw||{gps:true,mic:true,spectrum:true},flying,flights:(flying||landed)?1:0,
@@ -1123,7 +1128,7 @@ function rpVolText(i){
   const d=rp.d,F=d.fix,vol=d.vol||{quiet:-52,loud:-30,auto:true},slowAt=k=>F[k].slow||d.first;
   const f=F[i],sl=slowAt(i);
   if(f.vv!=null){
-    const want=sl&&vol.auto?sl.vs+(100-sl.vs)*Math.max(0,Math.min(1,(-sl.noise-vol.quiet)/Math.max(1,vol.loud-vol.quiet))):(sl?sl.vs:null);
+    const want=sl&&vol.auto?sl.vs+(Math.max(sl.vs,vol.max||100)-sl.vs)*Math.max(0,Math.min(1,(-sl.noise-vol.quiet)/Math.max(1,vol.loud-vol.quiet))):(sl?sl.vs:null);
     txt('rpVolTxt','volume now: vario '+f.vv+'%'+(sl?' (set '+sl.vs+'%, wanted '+Math.round(want)+'%)':'')+' · speech '+f.sv+'%'+(sl?' (set '+sl.ss+'%)':'')+(sl?' · noise '+(-sl.noise)+' dBFS (quiet '+vol.quiet+', loud '+vol.loud+')':'')+' — solid vario, dashed speech, dotted wanted, grey noise');
   }else txt('rpVolTxt','this log has no volume record');
 }
@@ -1145,21 +1150,92 @@ function rpVolChart(i){
   g.lineTo(X(n-1),Y(0));g.closePath();g.fill();g.globalAlpha=1;
   line(k=>{const sl=slowAt(k);return sl?sl.vs:null},mut,1);
   line(k=>{const sl=slowAt(k);return sl?sl.ss:null},mut,1,[3,3]);
-  line(k=>{const sl=slowAt(k);if(!sl||!vol.auto)return sl?sl.vs:null;const f=Math.max(0,Math.min(1,(-sl.noise-vol.quiet)/Math.max(1,vol.loud-vol.quiet)));return sl.vs+(100-sl.vs)*f},fg,1,[1,3]);
+  line(k=>{const sl=slowAt(k);if(!sl||!vol.auto)return sl?sl.vs:null;const f=Math.max(0,Math.min(1,(-sl.noise-vol.quiet)/Math.max(1,vol.loud-vol.quiet)));return sl.vs+(Math.max(sl.vs,vol.max||100)-sl.vs)*f},fg,1,[1,3]);
   line(k=>F[k].sv,acc,1.5,[5,3]);
   line(k=>F[k].vv,acc,2);
   g.strokeStyle=fg;g.lineWidth=1;g.beginPath();g.moveTo(Math.round(X(i))+.5,0);g.lineTo(Math.round(X(i))+.5,H);g.stroke();
+}
+
+function rpRpmChart(i){
+  const c=$('#rpRpm');if(!c||!c.clientWidth)return;
+  const d=rp.d,F=d.fix,dpr=window.devicePixelRatio||1,W=c.clientWidth,H=c.clientHeight;
+  if(c.width!==Math.round(W*dpr)||c.height!==Math.round(H*dpr)){c.width=Math.round(W*dpr);c.height=Math.round(H*dpr)}
+  const g=c.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const cs=getComputedStyle(document.body),acc=cs.getPropertyValue('--acc'),mut=cs.getPropertyValue('--mut'),bd=cs.getPropertyValue('--bd'),fg=cs.getPropertyValue('--fg');
+  if(rp.maxRpm==null){let m=0;F.forEach(f=>{if(f.rpm>m)m=f.rpm});rp.maxRpm=Math.max(2000,Math.ceil(m/1000)*1000)}
+  const mx=rp.maxRpm,n=F.length,tot=Math.max(1,F[n-1].t-F[0].t),X=k=>(F[Math.min(n-1,Math.max(0,k))].t-F[0].t)*(W-1)/tot,Y=v=>H-3-Math.max(0,Math.min(mx,v))/mx*(H-14);
+  g.strokeStyle=bd;g.lineWidth=1;[0,mx/2,mx].forEach(v=>{g.beginPath();g.moveTo(0,Math.round(Y(v))+.5);g.lineTo(W,Math.round(Y(v))+.5);g.stroke()});
+  g.fillStyle=mut;g.font='10px sans-serif';g.fillText(mx+' rpm',2,10);
+  g.strokeStyle=acc;g.lineWidth=2;g.beginPath();for(let k=0;k<n;k++){if(!k)g.moveTo(X(k),Y(F[k].rpm));else g.lineTo(X(k),Y(F[k].rpm))}g.stroke();
+  g.strokeStyle=fg;g.lineWidth=1;g.beginPath();g.moveTo(Math.round(X(i))+.5,0);g.lineTo(Math.round(X(i))+.5,H);g.stroke();
+  txt('rpRpmTxt','engine now: '+(F[i].rpm>0?F[i].rpm+' rpm':'off'));
+}
+// The map of the replay: the track coloured by height above ground (blue low, red high), the areas (restricted ones red, safe
+// ones green) and the aircraft. Needs internet on the phone for the map itself; the rest is drawn from the log and the vario.
+let rpMap=null,rpLayer=null,rpDot=null,rpLfAdded=false;
+function rpMapInit(){
+  const msg=$('#rpMapMsg');
+  if(rpMap){setTimeout(()=>{rpMap.invalidateSize();rpMapDraw()},50);return}
+  if(!window.L){
+    msg.hidden=false;msg.textContent='Loading the map…';
+    if(!rpLfAdded){rpLfAdded=true;
+      const l=document.createElement('link');l.rel='stylesheet';l.href='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css';document.head.append(l);
+      const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';document.head.append(s)}
+    const t0=Date.now(),w=setInterval(()=>{
+      if(window.L){clearInterval(w);if(rp)rpMapInit()}
+      else if(Date.now()-t0>20000||!rp){clearInterval(w);rpLfAdded=false;msg.textContent='The map needs internet on this phone (mobile data, or another Wi-Fi).'}},400);
+    return}
+  msg.hidden=true;$('#rpMap').hidden=false;
+  rpMap=L.map('rpMap');
+  const street=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'});
+  const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagery © Esri'});
+  street.addTo(rpMap);L.control.layers({Map:street,Satellite:sat}).addTo(rpMap);
+  rpMapDraw();
+}
+async function rpMapDraw(){
+  if(!rpMap||!rp)return;
+  const d=rp.d,F=d.fix,g0=d.g0;
+  if(rpLayer)rpLayer.clearLayers();else rpLayer=L.layerGroup().addTo(rpMap);
+  rpDot=null;
+  let mx=30;F.forEach(f=>{if(f.alt-g0>mx)mx=f.alt-g0});
+  const fr=a=>Math.max(0,Math.min(1,a/mx)),col=b=>'hsl('+Math.round(240-240*b/24)+',85%,50%)',pts=[];
+  let run=[],qc=-1;
+  const flush=()=>{if(run.length>1)L.polyline(run,{color:col(qc),weight:5,opacity:.95,lineCap:'round',interactive:false}).addTo(rpLayer)};
+  for(const f of F){
+    if(!f.lat&&!f.lon)continue;
+    const p=[f.lat,f.lon],b=Math.round(24*fr(f.alt-g0));pts.push(p);
+    if(b!==qc){const prev=run.length?run[run.length-1]:null;flush();run=prev?[prev]:[];qc=b}
+    run.push(p);
+  }
+  flush();
+  if(!pts.length)return;
+  // the areas on the vario, as they are now
+  try{
+    const j=await fetch('/api/areas',{cache:'no-store'}).then(r=>r.json());
+    if(rp&&rpMap)(j.a||[]).forEach(a=>{const c=areaCol(a);L.polygon(a.p,{color:c,weight:2,fillColor:c,fillOpacity:a.k==='restricted'?.22:.07,interactive:true}).bindTooltip(a.n).addTo(rpLayer)});
+  }catch(e){}
+  if(d.lz)L.circleMarker([d.lz.lat,d.lz.lon],{radius:5,color:'#fff',weight:2,fillColor:'#1c7ed6',fillOpacity:1}).bindTooltip('Landing zone').addTo(rpLayer);
+  rpMap.fitBounds(L.latLngBounds(pts),{padding:[20,20],maxZoom:18});
+  txt('rpLegend','');
+  $('#rpLegend').innerHTML='Height above ground: <span class="rpbar"></span> 0 to '+fH(mx);
+  rpMapMove(rp.i);
+}
+function rpMapMove(i){
+  if(!rpMap||!rp||i==null)return;
+  const f=rp.d.fix[i];if(!f||(!f.lat&&!f.lon))return;
+  if(!rpDot)rpDot=L.circleMarker([f.lat,f.lon],{radius:8,color:'#fff',weight:3,fillColor:'#111',fillOpacity:1,interactive:false}).addTo(rpLayer);
+  else rpDot.setLatLng([f.lat,f.lon]);
 }
 
 function rpFrame(){
   const d=rp.d,F=d.fix,tot=F[F.length-1].t-F[0].t,i=rpAt(F,F[0].t+Math.max(0,Math.min(tot,rp.pos)));rp.i=i;
   try{
     renderStatus(replayStatus(i),true);
-    const a=[],g0=d.gnd!=null?d.gnd:F[0].alt;for(let tt=Math.max(F[d.start].t,F[i].t-598);tt<=F[i].t;tt+=2)a.push(F[rpAt(F,tt)].alt-g0);
+    const a=[],g0=d.g0;for(let tt=Math.max(F[d.start].t,F[i].t-598);tt<=F[i].t;tt+=2)a.push(F[rpAt(F,tt)].alt-g0);
     hgData={step:2,a};drawHeight();
   }catch(e){}
   $('#rpSlider').value=Math.round(rp.pos);
-  rpVolText(i);rpVolChart(i);
+  rpVolText(i);rpVolChart(i);rpRpmChart(i);rpMapMove(i);
   const rel=F[i].t-F[0].t,tk=d.start>0?' · takeoff at '+fT(F[d.start].t-F[0].t):'';
   txt('rpTime',fT(rel)+' / '+fT(tot)+tk);
 }
@@ -1176,14 +1252,14 @@ async function replayStart(name){
     const d=parseIgc(t);if(d.fix.length<2){toast('Nothing to replay in '+name);return}
     if(rp)clearInterval(rp.timer);
     rp={name,d,pos:Math.max(0,d.fix[d.start].t-d.fix[0].t-5),i:0,playing:true,speed:1,hw:hwNow,timer:0};
-    document.body.classList.add('replay');$('#replayBar').hidden=false;
+    document.body.classList.add('replay');$('#replayBar').hidden=false;$('#rpCharts').hidden=false;
     txt('rpName',name);$('#rpSlider').max=d.fix[d.fix.length-1].t-d.fix[0].t;txt('rpPlay','Pause');txt('rpSpeed','1×');
-    selectTab('flight');rpFrame();rp.timer=setInterval(rpTick,250);
+    selectTab('flight');rpFrame();rp.timer=setInterval(rpTick,250);rpMapInit();
   }catch(e){toast('Could not load the log')}
 }
 function replayExit(){
   if(!rp)return;clearInterval(rp.timer);rp=null;
-  document.body.classList.remove('replay');$('#replayBar').hidden=true;hgData=null;
+  document.body.classList.remove('replay');$('#replayBar').hidden=true;$('#rpCharts').hidden=true;hgData=null;rpDot=null;
   poll();pollHeight();
 }
 $('#rpPlay').onclick=()=>{if(!rp)return;if(!rp.playing&&rp.pos>=rp.d.fix[rp.d.fix.length-1].t-rp.d.fix[0].t)rp.pos=Math.max(0,rp.d.fix[rp.d.start].t-rp.d.fix[0].t-5);rp.playing=!rp.playing;txt('rpPlay',rp.playing?'Pause':'Play')};

@@ -74,8 +74,8 @@ void IgcLogger::open(const GpsData& gps) {
     h.print("HFGPSRECEIVER:u-blox,M10\r\n");
     h.print("HFPRSPRESSALTSENSOR:Infineon,DPS310\r\n");
     h.print("I033639RPM4042VVL4345SVL\r\n");
-    h.printf("LXPVVOL,%d,%d,%d,%d\r\n", (int)lroundf(g_cfg.noiseQuietDb), (int)lroundf(g_cfg.noiseLoudDb), g_cfg.autoVolume ? 1 : 0,
-             (int)g_cfg.volumeRampPctS);
+    h.printf("LXPVVOL,%d,%d,%d,%d,%d\r\n", (int)lroundf(g_cfg.noiseQuietDb), (int)lroundf(g_cfg.noiseLoudDb), g_cfg.autoVolume ? 1 : 0,
+             (int)g_cfg.volumeRampPctS, (int)g_cfg.volumeMaxPct);
     const NavState& n = app.nav;
     h.printf("LXPVGND,%d\r\n", (int)lroundf(n.altMslM - n.aglM));
     if (n.lzValid) h.printf("LXPVLZ,%.6f,%.6f,%d\r\n", n.lzLat, n.lzLon, (int)lroundf(n.lzElevM));
