@@ -137,6 +137,8 @@ body.replay #flightActions,body.replay #groundActions,body.replay #b-fs{display:
 #rpVol,#rpRpm{width:100%;height:84px;display:block;margin-top:6px}
 #rpMap{height:300px;border-radius:10px;border:1px solid var(--bd);background:var(--bg);margin-top:6px}
 #rpMap[hidden],#rpCharts[hidden]{display:none}
+.rpRead{background:rgba(255,255,255,.88);color:#111;border-radius:8px;padding:4px 9px;font-size:15px;line-height:1.25;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.rpRead b{font-size:19px}
 .rpbar{display:inline-block;width:110px;height:8px;vertical-align:middle;border-radius:4px;background:linear-gradient(90deg,hsl(240,85%,50%),hsl(180,85%,50%),hsl(120,85%,50%),hsl(60,85%,50%),hsl(0,85%,50%))}
 #helpDoc{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 #helpDoc h1{font-size:20px;margin:14px 0 6px}#helpDoc h2{font-size:17px;margin:18px 0 6px}#helpDoc h3{font-size:15px;margin:14px 0 4px}
@@ -1190,6 +1192,9 @@ function rpMapInit(){
   const street=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'});
   const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagery © Esri'});
   street.addTo(rpMap);L.control.layers({Map:street,Satellite:sat}).addTo(rpMap);
+  // speed and height above ground now, over the map
+  const Ro=L.Control.extend({onAdd(){const e=L.DomUtil.create('div','rpRead');e.id='rpRead';return e}});
+  new Ro({position:'bottomleft'}).addTo(rpMap);
   rpMapDraw();
 }
 async function rpMapDraw(){
@@ -1223,10 +1228,11 @@ async function rpMapDraw(){
 function rpMapMove(i){
   if(!rpMap||!rp||i==null)return;
   const f=rp.d.fix[i];if(!f||(!f.lat&&!f.lon))return;
+  {const e=$('#rpRead');if(e)e.innerHTML='<b>'+fS(rpSpeed(rp.d.fix,i))+'</b><br><b>'+fH(f.alt-rp.d.g0)+'</b> AGL'}
   // The aircraft as a T seen from above: the bar is the wings (at the front), the stem the tail; turned to the direction of travel.
   const F=rp.d.fix;let h=rpTrack(F,i);if(h===0&&rp.hdg!=null)h=rp.hdg;rp.hdg=h;
-  if(!rpDot)rpDot=L.marker([f.lat,f.lon],{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[34,34],iconAnchor:[17,17],
-    html:'<svg viewBox="0 0 34 34" width="34" height="34" style="display:block"><path d="M3 11H31M17 11V31" stroke="#fff" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M3 11H31M17 11V31" stroke="#111" stroke-width="4" stroke-linecap="round" fill="none"/></svg>'})}).addTo(rpLayer);
+  if(!rpDot)rpDot=L.marker([f.lat,f.lon],{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[44,44],iconAnchor:[22,22],
+    html:'<svg viewBox="0 0 44 44" width="44" height="44" style="display:block"><g fill="#111" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"><path d="M2 17L20 13L22 13L24 13L42 17L42 19L24 17.5L22 17.5L20 17.5L2 19Z"/><path d="M20.6 8Q22 5 23.4 8L23.4 36L22 39L20.6 36Z"/><path d="M15 36L22 34.5L29 36L29 38L22 37L15 38Z"/></g></svg>'})}).addTo(rpLayer);
   else rpDot.setLatLng([f.lat,f.lon]);
   const el=rpDot.getElement();if(el&&el.firstChild)el.firstChild.style.transform='rotate('+h.toFixed(0)+'deg)';
 }

@@ -844,7 +844,7 @@ From takeoff to landing the vario saves a track you can open in the usual flight
 
 The oldest logs are deleted automatically if the memory gets short.
 
-The **Replay** button next to a log plays it back on the Flight screen. A map (it needs internet on the phone) shows the track coloured by height above ground, from blue (low) to red (high), with your areas (restricted ones red, safe ones green) and the aircraft. Under the tiles are the volume chart and the engine RPM chart, each with a line at the point being replayed.
+The **Replay** button next to a log plays it back on the Flight screen. A map (it needs internet on the phone) shows the track coloured by height above ground, from blue (low) to red (high), with your areas (restricted ones red, safe ones green) and the aircraft, with the speed and height above ground at that moment shown over the map. Under the tiles are the volume chart and the engine RPM chart, each with a line at the point being replayed.
 
 ### IGC pressure altitude referenced to GPS
 Keeps the logged height from showing odd negative values.
