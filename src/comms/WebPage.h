@@ -1223,8 +1223,12 @@ async function rpMapDraw(){
 function rpMapMove(i){
   if(!rpMap||!rp||i==null)return;
   const f=rp.d.fix[i];if(!f||(!f.lat&&!f.lon))return;
-  if(!rpDot)rpDot=L.circleMarker([f.lat,f.lon],{radius:8,color:'#fff',weight:3,fillColor:'#111',fillOpacity:1,interactive:false}).addTo(rpLayer);
+  // The aircraft as a T seen from above: the bar is the wings (at the front), the stem the tail; turned to the direction of travel.
+  const F=rp.d.fix;let h=rpTrack(F,i);if(h===0&&rp.hdg!=null)h=rp.hdg;rp.hdg=h;
+  if(!rpDot)rpDot=L.marker([f.lat,f.lon],{interactive:false,keyboard:false,icon:L.divIcon({className:'',iconSize:[34,34],iconAnchor:[17,17],
+    html:'<svg viewBox="0 0 34 34" width="34" height="34" style="display:block"><path d="M3 11H31M17 11V31" stroke="#fff" stroke-width="8" stroke-linecap="round" fill="none"/><path d="M3 11H31M17 11V31" stroke="#111" stroke-width="4" stroke-linecap="round" fill="none"/></svg>'})}).addTo(rpLayer);
   else rpDot.setLatLng([f.lat,f.lon]);
+  const el=rpDot.getElement();if(el&&el.firstChild)el.firstChild.style.transform='rotate('+h.toFixed(0)+'deg)';
 }
 
 function rpFrame(){
