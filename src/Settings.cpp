@@ -126,6 +126,7 @@ const Field kFields[] = {
 
     I(safeAreaRepeatS, "Areas", "Repeat that warning every", "s", 5, 120),
     I(restrictedRepeatS, "Areas", "Repeat a restricted-area warning every", "s", 5, 60),
+    S(openaipKey, "Areas", "OpenAIP key (airspace on the maps)"),
 
     I(emergencyUpdateS, "Emergency", "Distance update every", "s", 5, 300),
     FL(onCourseDeg, "Emergency", "On-course tolerance", "°", 5.0f, 45.0f),

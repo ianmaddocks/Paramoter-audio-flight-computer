@@ -131,6 +131,8 @@ struct Settings {
   bool maintWifi = false;
   char serverSsid[33] = "";
   char serverPass[65] = "";
+  // The key (from openaip.net, free) that lets the maps show airspace. Used by the page on the phone only; the vario never connects to OpenAIP.
+  char openaipKey[65] = "";
   // While the vario searches for the server network its own network is unreliable (one radio,
   // channel hopping), so give up after this long without a connection. 0 = keep trying.
   int32_t serverGiveUpS = 5;

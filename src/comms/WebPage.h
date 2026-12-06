@@ -1191,7 +1191,10 @@ function rpMapInit(){
   rpMap=L.map('rpMap');
   const street=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'});
   const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagery © Esri'});
-  street.addTo(rpMap);L.control.layers({Map:street,Satellite:sat}).addTo(rpMap);
+  street.addTo(rpMap);
+  // Airspace from OpenAIP (needs the key in Settings, Areas): an overlay that can be switched off.
+  const rpAir=cfg.openaipKey?L.tileLayer('https://api.tiles.openaip.net/api/data/openaip/{z}/{x}/{y}.png?apiKey='+encodeURIComponent(cfg.openaipKey),{maxZoom:19,opacity:.85,attribution:'Airspace © openAIP (CC BY-NC)'}):null;
+  L.control.layers({Map:street,Satellite:sat},rpAir?{'Airspace (OpenAIP)':rpAir}:{}).addTo(rpMap);if(rpAir)rpAir.addTo(rpMap);
   // speed and height above ground now, over the map
   const Ro=L.Control.extend({onAdd(){const e=L.DomUtil.create('div','rpRead');e.id='rpRead';return e}});
   new Ro({position:'bottomleft'}).addTo(rpMap);
@@ -1489,7 +1492,9 @@ function areaMapStart(){
   aMap=L.map('areaMap');
   const street=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap contributors'});
   const sat=L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxZoom:19,attribution:'Imagery © Esri'});
-  street.addTo(aMap);L.control.layers({Map:street,Satellite:sat}).addTo(aMap);
+  street.addTo(aMap);
+  const aAir=cfg.openaipKey?L.tileLayer('https://api.tiles.openaip.net/api/data/openaip/{z}/{x}/{y}.png?apiKey='+encodeURIComponent(cfg.openaipKey),{maxZoom:19,opacity:.85,attribution:'Airspace © openAIP (CC BY-NC)'}):null;
+  L.control.layers({Map:street,Satellite:sat},aAir?{'Airspace (OpenAIP)':aAir}:{}).addTo(aMap);if(aAir)aAir.addTo(aMap);
   aLayer=L.layerGroup().addTo(aMap);
   aMeKey='';
   aMap.on('click',e=>{if(!aDraft)areaEdit(-1);aDraft.push([e.latlng.lat,e.latlng.lng]);areaDraw()});
