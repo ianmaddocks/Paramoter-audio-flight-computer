@@ -7,6 +7,7 @@
 #include <vector>
 
 #include "App.h"
+#include "audio/Audio.h"
 #include "LogStore.h"
 #include "Hardware.h"
 #include "Settings.h"
@@ -180,9 +181,15 @@ void IgcLogger::update(const NavState& nav, const GpsData& gps) {
   if (!file_ && pending_) open(gps);  // a flight that began before the GPS had the time
   if (!file_) {
     pushPre(s);
+    char drop[64];
+    while (audio::takeSaid(drop, sizeof(drop))) {}  // not recording: nothing to note
     return;
   }
   writeSample(s);
+  {  // each spoken call since the last record: LXPVSAY,<priority 0 low .. 3 urgent>,<clips joined with +>
+    char line[64];
+    while (audio::takeSaid(line, sizeof(line))) file_.printf("LXPVSAY,%s\r\n", line);
+  }
   if (!lastSlowMs_ || nav.ms - lastSlowMs_ >= 5000) {
     lastSlowMs_ = nav.ms;
     writeSlow(nav);

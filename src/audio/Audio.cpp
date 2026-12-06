@@ -391,6 +391,24 @@ int testSaid() { return gSaid; }
 const char* testSaidText(int i) { return i >= 0 && i < gSaid && i < 16 ? gSaidText[i] : ""; }
 #endif
 
+namespace {
+constexpr int kSaidRing = 8;
+char gSaidRing[kSaidRing][64];
+int gSaidHead = 0, gSaidN = 0;
+}  // namespace
+
+bool takeSaid(char* line, unsigned n) {
+  if (xSemaphoreTake(gLock, pdMS_TO_TICKS(20)) != pdTRUE) return false;
+  const bool any = gSaidN > 0;
+  if (any) {
+    strlcpy(line, gSaidRing[gSaidHead], n);
+    gSaidHead = (gSaidHead + 1) % kSaidRing;
+    --gSaidN;
+  }
+  xSemaphoreGive(gLock);
+  return any;
+}
+
 void say(const Utterance& u) {
   if (u.count == 0) return;
 #if PV_TEST
@@ -415,6 +433,13 @@ void say(const Utterance& u) {
 #endif
   const Utterance q = withSignal(u);
   xSemaphoreTake(gLock, portMAX_DELAY);
+  {  // noted for the flight log (the oldest is dropped when the log is not being written)
+    char* t = gSaidRing[(gSaidHead + gSaidN) % kSaidRing];
+    size_t len = snprintf(t, 64, "%d", (int)u.prio);
+    for (int i = 0; i < u.count && len < 60; ++i) len += snprintf(t + len, 64 - len, "%c%s", i ? '+' : ',', u.clips[i]);
+    if (gSaidN < kSaidRing) ++gSaidN;
+    else gSaidHead = (gSaidHead + 1) % kSaidRing;
+  }
   switch (u.prio) {
     case Priority::Urgent:
       gHead = gCount = 0;

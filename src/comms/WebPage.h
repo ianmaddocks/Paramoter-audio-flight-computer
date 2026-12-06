@@ -1060,7 +1060,7 @@ async function loadLogs(){
 // slow values every 5 s (wind, battery, satellites, noise, flags); ground speed, track, vario and glide are worked out here.
 let rp=null;
 function parseIgc(text){
-  const d={fix:[],start:0,end:-1,gnd:null,lz:null,first:null};let slow=null,day=0,prev=-1;
+  const d={fix:[],start:0,end:-1,gnd:null,lz:null,first:null,say:[]};let slow=null,day=0,prev=-1;
   for(const raw of text.split('\n')){
     const l=raw.trim();
     if(l[0]==='B'&&l.length>=35){
@@ -1073,6 +1073,7 @@ function parseIgc(text){
     }else if(l.startsWith('LXPVGND,'))d.gnd=+l.slice(8);
     else if(l.startsWith('LXPVLZ,')&&!l.endsWith('none')){const q=l.slice(7).split(',').map(Number);d.lz={lat:q[0],lon:q[1],elev:q[2]}}
     else if(l.startsWith('LXPVVOL,')){const q=l.slice(8).split(',').map(Number);d.vol={quiet:q[0],loud:q[1],auto:q[2]===1,ramp:q[3],max:q[4]!=null?q[4]:100}}
+    else if(l.startsWith('LXPVSAY,')){const k=l.indexOf(',',8);if(d.fix.length)d.say.push({i:d.fix.length-1,p:+l.slice(8,k),c:l.slice(k+1)})}  // a spoken call
     else if(l==='LXPVSTART')d.start=d.fix.length;
     else if(l==='LXPVEND')d.end=d.fix.length-1;
   }
@@ -1170,7 +1171,10 @@ function rpRpmChart(i){
   g.fillStyle=mut;g.font='10px sans-serif';g.fillText(mx+' rpm',2,10);
   g.strokeStyle=acc;g.lineWidth=2;g.beginPath();for(let k=0;k<n;k++){if(!k)g.moveTo(X(k),Y(F[k].rpm));else g.lineTo(X(k),Y(F[k].rpm))}g.stroke();
   g.strokeStyle=fg;g.lineWidth=1;g.beginPath();g.moveTo(Math.round(X(i))+.5,0);g.lineTo(Math.round(X(i))+.5,H);g.stroke();
-  txt('rpRpmTxt','engine now: '+(F[i].rpm>0?F[i].rpm+' rpm':'off'));
+  // the spoken calls: a tick under the chart for each (the reading is held while the vario speaks)
+  g.strokeStyle=mut;g.lineWidth=1;d.say.forEach(a=>{const x=Math.round(X(a.i))+.5;g.beginPath();g.moveTo(x,H-1);g.lineTo(x,H-7);g.stroke()});
+  const nm=a=>a.c.split('+').filter(w=>!/^(sig|signal)/.test(w)).join(' ').replace(/_/g,' '),sp=d.say.filter(a=>a.i<=i).slice(-4).map(a=>fT(F[a.i].t-F[0].t)+' '+nm(a));
+  txt('rpRpmTxt','engine now: '+(F[i].rpm>0?F[i].rpm+' rpm':'off')+(d.say.length?' · the vario spoke '+d.say.length+' times in this flight (ticks under the chart; the reading is held while it speaks). Latest: '+(sp.join(' · ')||'none yet'):''));
 }
 // The map of the replay: the track coloured by height above ground (blue low, red high), the areas (restricted ones red, safe
 // ones green) and the aircraft. Needs internet on the phone for the map itself; the rest is drawn from the log and the vario.

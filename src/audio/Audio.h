@@ -45,6 +45,8 @@ void say(const Utterance& u);
 // wait in the speech queue and does not interrupt speech or the vario tone.
 void cue(float hz, uint16_t ms);
 bool speaking();
+// What was said, for the flight log: one line per spoken call (priority and the clips), oldest first. Returns false when none is waiting.
+bool takeSaid(char* line, unsigned n);
 
 #if PV_TEST
 // Unit tests: while capture is on, say() records the utterance as text instead of playing it.

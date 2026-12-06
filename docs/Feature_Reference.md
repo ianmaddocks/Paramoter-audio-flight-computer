@@ -235,7 +235,7 @@ Read the tile with the engine at full power in flight (for example -30 dBFS) and
 ### Highest volume with background noise
 The most the noise can raise the volume to.
 
-In a loud engine the microphone can sit above the full-volume noise level for the whole flight, which would keep the voice and beeps at 100 %. This stops the rise at a volume you find comfortable. A volume you set above it is left as it is. Default: 70 %.
+In a loud engine the microphone can sit above the full-volume noise level for the whole flight, which would keep the voice and beeps at 100 %. This stops the rise at a volume you find comfortable. A volume you set above it is left as it is. Default: 50 %.
 
 ### Volume fall time after noise drops
 How slowly the volume comes back down after a loud moment.
