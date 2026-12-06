@@ -133,7 +133,7 @@ struct Settings {
   char serverPass[65] = "";
   // While the vario searches for the server network its own network is unreliable (one radio,
   // channel hopping), so give up after this long without a connection. 0 = keep trying.
-  int32_t serverGiveUpS = 30;
+  int32_t serverGiveUpS = 5;
 
   float battDivider = 2.0f;
   float battCal = 0.999f;
