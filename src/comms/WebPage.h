@@ -720,21 +720,10 @@ function render(){
         const z=document.createElement('button');z.type='button';z.id='b-lz-reset';z.textContent='Reset LZ';z.title='Height above ground starts again at zero, here';z.onclick=()=>act('lz_reset');
         r.appendChild(b);r.appendChild(z);d.appendChild(r);
       }
-      if(f.k==='startLon'){  // one button: the vario's own position when its GPS has a strong lock, otherwise the phone's
+      if(f.k==='startLon'){  // the start position from where the vario is now (needs a strong GPS lock)
         const r=document.createElement('div');r.className='row';
         const b=document.createElement('button');b.type='button';b.id='b-start-here';b.textContent='Use current location';
-        const fromPhone=()=>{
-          if(!navigator.geolocation||window.isSecureContext===false){toast('No strong GPS lock, and the phone location is not available on this page (the browser only allows it on https)');return}
-          navigator.geolocation.getCurrentPosition(async pos=>{
-            cfg.startLat=+pos.coords.latitude.toFixed(7);cfg.startLon=+pos.coords.longitude.toFixed(7);
-            await saveSettings();loadSettings();toast('Start position set from the phone')
-          },err=>toast(err&&err.code===1?'Location was refused: allow it for this page':"Could not get the phone's location"),{enableHighAccuracy:false,timeout:15000,maximumAge:600000})};
-        b.onclick=async()=>{
-          try{const x=await fetch('/api/action?do=start_here',{method:'POST'}),j=await x.json();
-            if(x.ok){loadSettings();toast("Start position set from the vario's GPS");return}
-            if(j.error!=='no strong GPS lock')throw j.error}
-          catch(e){if(e)return toast('Failed: '+e)}
-          fromPhone()};
+        b.onclick=()=>act('start_here');
         r.appendChild(b);d.appendChild(r);
       }
       if(f.k==='maintWifi'){
@@ -1055,8 +1044,8 @@ async function act(a){
   if(a==='reset_flight'&&!confirm('Forget the current flight? Use this if the vario thinks it is flying when it is not.'))return;
   try{const r=await fetch('/api/action?do='+a,{method:'POST'});const j=await r.json();if(!r.ok)throw j.error;
     toast(a==='restart'||a==='defaults'?'Restarting…':'Done');
-    if(a.startsWith('lz_')||a==='vario')loadSettings();
-  }catch(e){toast(a==='lz_here'&&e==='no GPS fix'?'No GPS fix':a==='lz_reset'&&e==='flying'?'Not while flying':'Failed: '+e)}
+    if(a.startsWith('lz_')||a==='vario'||a==='start_here')loadSettings();
+  }catch(e){toast(a==='lz_here'&&e==='no GPS fix'?'No GPS fix':a==='start_here'&&e==='no strong GPS lock'?'No strong GPS lock yet: wait for the GPS, or type the position in':a==='lz_reset'&&e==='flying'?'Not while flying':'Failed: '+e)}
 }
 document.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a));
 
