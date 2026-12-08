@@ -210,6 +210,7 @@ R"HTML(
 <section class="card groundonly" id="groundActions"><h2>Actions</h2><div class="btns">
 <button data-a="tell_me" id="b-status">Status [.]</button>
 <button data-a="vario" id="b-vmode" class="b-vmode">Vario: Auto [...]</button>
+<button data-a="lz_reset" id="b-lz-reset-fly" title="Height above ground starts again at zero, here">Reset LZ</button>
 </div></section>
 <div class="btns"><button type="button" id="b-fs" class="wide" hidden>Full screen</button></div>
 <section class="tiles more" id="tilesMore">
