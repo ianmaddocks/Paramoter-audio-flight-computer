@@ -157,6 +157,7 @@ struct Settings {
   bool igcEnabled = true;
   int32_t igcPreS = 20;
   bool igcQnhAlt = true;
+  char assistChipcode[64] = "";  // u-blox AssistNow device code, used by the page's Fetch AssistNow
   char pilotName[32] = "";
   char gliderType[32] = "Paramotor";
 };

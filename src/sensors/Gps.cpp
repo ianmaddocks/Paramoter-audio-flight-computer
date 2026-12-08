@@ -172,6 +172,13 @@ void Gps::assistPosition(double latDeg, double lonDeg) {
   LOGD("GPS", "start position sent to the receiver");
 }
 
+// AssistNow data fetched by the phone's page: UBX messages, sent on as they are.
+bool Gps::assistRaw(const uint8_t* data, size_t len) {
+  if (!active_ || !len) return false;
+  ser_.write(data, len);
+  return true;
+}
+
 // UBX-MGA-INI-TIME_UTC: the time from the phone, good to about a second.
 void Gps::assistTime(uint32_t utcEpoch) {
   assistEpoch_ = utcEpoch;

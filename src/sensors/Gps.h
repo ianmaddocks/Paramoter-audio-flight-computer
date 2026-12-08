@@ -26,6 +26,7 @@ class Gps {
   // when the receiver is (re)configured, as it may not have been there when the phone connected.
   void assistTime(uint32_t utcEpoch);
   void assistPosition(double latDeg, double lonDeg);
+  bool assistRaw(const uint8_t* data, size_t len);  // AssistNow data from the u-blox service, already UBX frames
 
 #if PV_TEST
   // Test build: forget that a GPS was ever seen and start the detection time again.

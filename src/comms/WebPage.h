@@ -727,6 +727,26 @@ function render(){
         b.onclick=()=>act('start_here');
         r.appendChild(b);d.appendChild(r);
       }
+      if(f.k==='assistChipcode'){  // satellite data from u-blox, via this phone's internet (needs the browser to be allowed to read it)
+        const r=document.createElement('div');r.className='row';
+        const b=document.createElement('button');b.type='button';b.id='b-assist';b.textContent='Fetch AssistNow';
+        const m=document.createElement('span');m.className='mut';m.id='assist-msg';
+        b.onclick=async()=>{
+          m.textContent='Fetching...';
+          try{
+            const u='https://assistnow.services.u-blox.com/GetAssistNowData.ashx?chipcode='+encodeURIComponent(cfg.assistChipcode||'')+
+              '&gnss=gps&data=ulorb_l1&filteronpos&lat='+cfg.startLat+'&lon='+cfg.startLon+'&pacc=10000';
+            const rs=await fetch(u);
+            if(!rs.ok)throw new Error('u-blox said '+rs.status);
+            const buf=await rs.blob();
+            const fd=new FormData();fd.append('f',buf,'assist.ubx');
+            const up=await fetch('/api/assist',{method:'POST',body:fd});
+            m.textContent=up.ok?'Sent '+buf.size+' bytes to the GPS':'The vario refused it (no GPS?)';
+          }catch(e){
+            m.textContent='Failed: '+e.message+'. The phone needs internet (mobile data, not only the vario Wi-Fi), and u-blox may not allow browsers.';
+          }};
+        r.appendChild(b);r.appendChild(m);d.appendChild(r);
+      }
       if(f.k==='maintWifi'){
         const m=document.createElement('div');m.className='maintbox';m.dataset.showif='maintWifi';m.hidden=!cfg.maintWifi;
         m.insertAdjacentHTML('beforeend','<div class="row"><span>Status</span><b id="w-server">–</b></div><div class="row"><span>Assigned IP address</span><b id="w-server-ip">–</b></div>');

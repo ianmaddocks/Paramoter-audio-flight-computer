@@ -1035,6 +1035,27 @@ void handleVoiceDone() {
   restartAtMs = millis() + 1000;
 }
 
+// AssistNow data the page fetched from u-blox for the GPS (the vario has no internet itself): the body goes to the receiver as it is.
+// POST /api/assist, multipart file. A few kB at most; the port is slow, so it is sent in one go only while small.
+bool assistOk = false;
+void handleAssistUpload() {
+  HTTPUpload& up = server.upload();
+  if (up.status == UPLOAD_FILE_START) assistOk = false;
+  else if (up.status == UPLOAD_FILE_WRITE) {
+    if (up.totalSize <= 16384) assistOk = app.gps.assistRaw(up.buf, up.currentSize) || assistOk;
+  }
+}
+void handleAssistDone() {
+  if (!assistOk) {
+    sendError(409, "no GPS to send it to");
+    return;
+  }
+  assistOk = false;
+  JsonDocument doc;
+  doc["ok"] = true;
+  sendJson(doc);
+}
+
 // The phone's clock, sent by the page when it opens: the GPS is told the time (it finds satellites faster), and the vario's own
 // clock is set. POST /api/time?t=<seconds since 1970, UTC>.
 void handleTime() {
@@ -1186,6 +1207,7 @@ void begin() {
   route("/api/log", HTTP_DELETE, handleLogDelete);
   server.on("/api/ota", HTTP_POST, handleOtaDone, handleOtaUpload);
   server.on("/api/voicepack", HTTP_POST, handleVoiceDone, handleVoiceUpload);
+  server.on("/api/assist", HTTP_POST, handleAssistDone, handleAssistUpload);
   server.addHandler(new RedirectToUi());
   server.collectHeaders(kOtaHeaders, 1);
   server.begin();
