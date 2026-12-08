@@ -55,6 +55,34 @@ float Glide::ratioOver(uint32_t nowMs, int seconds, int minBins) const {
   return fminf(speed / sink, kMaxRatio);
 }
 
+void Glide::learn(uint32_t nowMs, const NavState& nav, bool engineOff, bool airspeedMeasured, float airspeedMs) {
+  if (!nav.flying) {  // nothing carries over from one flight to the next
+    airAvg_ = sinkAvg_ = 0;
+    learnSecs_ = 0;
+    offSinceMs_ = 0;
+    return;
+  }
+  if (!engineOff) {
+    offSinceMs_ = 0;
+    return;
+  }
+  if (!offSinceMs_) offSinceMs_ = nowMs ? nowMs : 1;
+  if (nowMs - lastLearnMs_ < 1000) return;
+  lastLearnMs_ = nowMs;
+  const float sink = -nav.varioMs;
+  if (nowMs - offSinceMs_ < 10000 || !airspeedMeasured || !nav.fix || !nav.speedOk) return;
+  if (sink < 0.4f || sink > 3.0f || airspeedMs < 5.0f) return;
+  const float a = learnSecs_ == 0 ? 1.0f : 1.0f / (learnSecs_ < 60 ? learnSecs_ + 1 : 60);
+  airAvg_ += (airspeedMs - airAvg_) * a;
+  sinkAvg_ += (sink - sinkAvg_) * a;
+  ++learnSecs_;
+}
+
+float Glide::learnedRatio() const {
+  if (learnSecs_ < 45 || sinkAvg_ < 0.1f) return 0;
+  return fminf(fmaxf(airAvg_ / sinkAvg_, 0.7f * g_cfg.glideRatio), 1.3f * g_cfg.glideRatio);
+}
+
 float Glide::shortRatio(uint32_t nowMs) const { return ratioOver(nowMs, g_cfg.glideShortS, 1); }
 
 float Glide::longRatio(uint32_t nowMs) const {

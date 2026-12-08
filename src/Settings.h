@@ -72,6 +72,8 @@ struct Settings {
   int32_t glideLongS = 20;   // ... and the smaller value over this many
   float glideRatio = 6.0f;  // from a measured flight (Ozone Moto): about 6:1 through the air
   float trimAirspeedMs = 38.0f / 3.6f;
+  int32_t glideMarginPct = 0;  // planning (approach, emergency range) uses this much less glide than the ratio in use
+  bool glideLearn = false;     // use the engine-off glide measured in this flight instead of the setting
 
   int32_t lzMode = LZ_TAKEOFF;
   double lzLat = 0.0;

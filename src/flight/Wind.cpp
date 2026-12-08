@@ -265,4 +265,9 @@ float Wind::groundSpeed(float trackDeg) const {
   return fmaxf(sqrtf(hold) + along, 1.0f);
 }
 
-float Wind::groundGlide(float trackDeg) const { return g_cfg.glideRatio * groundSpeed(trackDeg) / airspeedMs(); }
+float Wind::planRatio() const {
+  const float base = (g_cfg.glideLearn && measuredGlide_ > 0) ? measuredGlide_ : g_cfg.glideRatio;
+  return base * (1.0f - g_cfg.glideMarginPct / 100.0f);
+}
+
+float Wind::groundGlide(float trackDeg) const { return planRatio() * groundSpeed(trackDeg) / airspeedMs(); }

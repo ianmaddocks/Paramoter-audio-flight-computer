@@ -25,8 +25,13 @@ class Wind {
   // Ground speed along a track at the estimated airspeed, crabbing into any crosswind to hold the track (1 m/s at least).
   float groundSpeed(float trackDeg) const;
   float groundGlide(float trackDeg) const;
+  // The still-air glide measured in flight (0 = none yet); used instead of the setting when "Use the glide measured in flight" is on.
+  void setMeasuredGlide(float ratio) { measuredGlide_ = ratio; }
+  // The still-air ratio planning uses: the measured or set one, less the safety margin.
+  float planRatio() const;
 
  private:
+  float measuredGlide_ = 0;
   struct Sample {
     uint32_t ms;
     float e, n;

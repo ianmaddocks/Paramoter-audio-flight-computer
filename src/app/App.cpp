@@ -253,6 +253,8 @@ void flightTick(uint32_t now) {
   }
   app.announcer.update(app.nav, app.approach.active() || app.emergency.active());
   app.glide.update(now, app.nav);
+  app.glide.learn(now, app.nav, mic::fitted() && mic::rpm() <= 0, app.wind.source() == WindSource::Circling, app.wind.airspeedMs());
+  app.wind.setMeasuredGlide(app.glide.learnedRatio());
   app.heightHistory.update(now, app.nav.aglM, app.nav.flying);
   alerts::update(now, app.nav, app.battery.volts(), app.battery.minutesLeftOrUnknown());
   if (app.nav.flying && now - lastSaveMs >= kSaveIntervalMs) saveFlightState();

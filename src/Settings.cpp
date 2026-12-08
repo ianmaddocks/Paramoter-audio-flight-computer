@@ -105,6 +105,8 @@ const Field kFields[] = {
     I(glideLongS, "Glide", "Glide ratio tile: second average over", "s", 10, 120),
     FL(glideRatio, "Glide", "Glide ratio (engine off)", ":1", 2.0f, 12.0f),
     FL(trimAirspeedMs, "Glide", "Trim airspeed (engine off)", "speed", 5.0f, 25.0f),
+    I(glideMarginPct, "Glide", "Glide safety margin (landing and emergency)", "%", 0, 40),
+    B(glideLearn, "Glide", "Use the glide measured in flight (engine off)"),
 
     E(lzMode, "Landing zone", "Landing zone", "Takeoff point|Manual"),
     D(lzLat, "Landing zone", "Latitude", -90.0f, 90.0f),

@@ -27,6 +27,13 @@ class Glide {
   float shortRatio(uint32_t nowMs) const;
   float longRatio(uint32_t nowMs) const;
 
+  // Still-air glide measured in this flight: the airspeed (from the wind fit) over the sink rate, averaged over the seconds
+  // of steady engine-off descent (engine off for 10 s or more, sinking 0.4 to 3 m/s). Slow averaging (about a minute of such
+  // flight), so a bit of lift or sink does not move it. Call every tick; engineOff must be false when the engine state is unknown.
+  void learn(uint32_t nowMs, const NavState& nav, bool engineOff, bool airspeedMeasured, float airspeedMs);
+  // The measured ratio kept within 70 to 130 % of the one in the settings, or 0 until about 45 s of such flight have been seen.
+  float learnedRatio() const;
+
  private:
   struct Bin {
     uint32_t endMs;
@@ -43,4 +50,8 @@ class Glide {
   uint32_t binStartMs_ = 0;
   float sumSpeed_ = 0, sumSink_ = 0;
   int sumN_ = 0;
+
+  uint32_t lastLearnMs_ = 0, offSinceMs_ = 0;
+  float airAvg_ = 0, sinkAvg_ = 0;
+  int learnSecs_ = 0;
 };

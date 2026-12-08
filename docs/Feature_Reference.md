@@ -681,6 +681,12 @@ For many wings this is about 38 km/h. It is used with the glide ratio and the wi
 
 Once the vario has measured the wind by circling, it replaces this with the measured airspeed.
 
+### Glide safety margin (landing and emergency)
+Plans with this much less glide than the ratio in use, so the landing approach turns earlier and the emergency range is shorter. Allowed: 0 to 40 %. Default: 0 %. Try 10 to 20 % for a cushion.
+
+### Use the glide measured in flight (engine off)
+Off by default. When on, the landing approach and emergency range use the glide the vario has measured in this flight instead of the setting. It needs the microphone (to know the engine is off), a wind measured by circling, and about a minute of steady engine-off descent; until then the setting is used. It stays within 70 to 130 % of the setting.
+
 <a id="adv-settings-landing-zone"></a>
 ## Settings: Landing zone
 
