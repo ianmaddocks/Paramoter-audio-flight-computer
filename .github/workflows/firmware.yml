@@ -6,6 +6,11 @@ on:
     branches: [main]
     tags: ['v*']
   workflow_dispatch:
+    inputs:
+      release:
+        description: 'Release tag to create and publish, e.g. v1.21.24 (from main; needs docs/RELEASE_NOTES_<tag>.md). Empty: build and test only.'
+        required: false
+        default: ''
 permissions:
   contents: write
 jobs:
@@ -20,6 +25,22 @@ jobs:
           fetch-depth: 0    # the firmware's version comes from the git tags
       - name: Annotated tags
         run: git fetch --tags --force   # the checkout of a tag run makes its tag a plain one, which git describe then skips
+      - name: Tag a release started by hand
+        if: github.event_name == 'workflow_dispatch' && inputs.release != ''
+        env:
+          TAG: ${{ inputs.release }}
+        run: |
+          # The tag is made here, before the build, so that the firmware's version (from the git tags) is the new one.
+          [ "$GITHUB_REF_NAME" = main ] || { echo "::error::A release is made from main only (this run is on $GITHUB_REF_NAME)"; exit 1; }
+          echo "$TAG" | grep -Eq '^v[0-9]+(\.[0-9]+)+$' || { echo "::error::Not a version tag: $TAG"; exit 1; }
+          [ -f "docs/RELEASE_NOTES_$TAG.md" ] || { echo "::error::docs/RELEASE_NOTES_$TAG.md is missing"; exit 1; }
+          git fetch --tags -q
+          if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then echo "::error::$TAG already exists"; exit 1; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$TAG" -m "$TAG"
+          git push origin "$TAG"
+          echo "RELEASE_TAG=$TAG" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -43,11 +64,11 @@ jobs:
           name: firmware
           path: ${{ runner.temp }}/firmware.bin
       - name: Publish release
-        if: github.ref_type == 'tag'
+        if: github.ref_type == 'tag' || env.RELEASE_TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="$GITHUB_REF_NAME"
+          tag="${RELEASE_TAG:-$GITHUB_REF_NAME}"
           if [ ! -f "docs/RELEASE_NOTES_$tag.md" ]; then
             echo "No release notes for $tag: built and tested, not published."
             exit 0
