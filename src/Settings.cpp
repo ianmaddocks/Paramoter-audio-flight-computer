@@ -112,6 +112,8 @@ const Field kFields[] = {
     D(lzLat, "Landing zone", "Latitude", -90.0f, 90.0f),
     D(lzLon, "Landing zone", "Longitude", -180.0f, 180.0f),
     FL(lzElevM, "Landing zone", "Elevation (MSL)", "height", -500.0f, 6000.0f),
+    D(startLat, "GPS start", "Start latitude (helps the GPS find its position)", -90.0f, 90.0f),
+    D(startLon, "GPS start", "Start longitude (helps the GPS find its position)", -180.0f, 180.0f),
 
     E(circuitSide, "Landing approach", "Circuit direction", "Pilot's choice|Left hand|Right hand"),
     FL(circuitHeightM, "Landing approach", "Circuit height", "height", 30.0f, 500.0f),

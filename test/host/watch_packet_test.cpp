@@ -35,6 +35,18 @@ int main() {
                                  0x0e, 0x01, 0x26, 0x02, 0xd2, 0x04, 0x5a, 0x00, 0x02, 0x00};
   CHECK(memcmp(out, golden, kSize) == 0);
 
+  // GPS state: fitted and no fix is what a watch shows as "GPS not locked"; the bits are 64 and 128.
+  d.flags = BaroOk;
+  pack(d, out);
+  CHECK((out[1] & (GpsFitted | GpsFix)) == 0);
+  d.flags = BaroOk | GpsFitted;
+  pack(d, out);
+  CHECK(out[1] == 0x41);
+  d.flags = BaroOk | GpsFitted | GpsFix;
+  pack(d, out);
+  CHECK(out[1] == 0xc1);
+  d.flags = BaroOk | AglOk | Flying | WindOk | SpeedOk;
+
   // The landing zone bearing is only sent with its flag, in 2 degree steps.
   d.lzBearingDeg = 200;
   pack(d, out);

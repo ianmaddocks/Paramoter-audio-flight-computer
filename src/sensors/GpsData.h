@@ -27,6 +27,7 @@ struct GpsData {
 
   bool timeValid = false;  // UTC time of day known
   bool dateValid = false;
+  bool timeFromPhone = false;  // the time and date above came from the phone or the watch (the GPS did not have them yet)
   uint16_t year = 0;
   uint8_t month = 0, day = 0;
   uint8_t hour = 0, minute = 0, second = 0, centisecond = 0;

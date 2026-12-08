@@ -1,6 +1,7 @@
 #include "Gps.h"
 
 #include <Preferences.h>
+#include <time.h>
 
 #include "Log.h"
 
@@ -135,6 +136,67 @@ void Gps::valset(std::initializer_list<KV> kvs) {
   LOGD("GPS", "sent UBX-CFG-VALSET with %u keys", (unsigned)kvs.size());
 }
 
+void Gps::sendUbx(uint8_t cls, uint8_t id, const uint8_t* payload, uint16_t len) {
+  uint8_t hdr[6] = {0xB5, 0x62, cls, id, (uint8_t)(len & 0xFF), (uint8_t)(len >> 8)};
+  uint8_t ckA = 0, ckB = 0;
+  for (int i = 2; i < 6; ++i) {
+    ckA += hdr[i];
+    ckB += ckA;
+  }
+  for (uint16_t i = 0; i < len; ++i) {
+    ckA += payload[i];
+    ckB += ckA;
+  }
+  ser_.write(hdr, sizeof(hdr));
+  ser_.write(payload, len);
+  ser_.write(ckA);
+  ser_.write(ckB);
+  ser_.flush();
+}
+
+namespace {
+void put32(uint8_t* p, uint32_t v) {
+  for (int i = 0; i < 4; ++i) p[i] = (v >> (8 * i)) & 0xFF;
+}
+}  // namespace
+
+// UBX-MGA-INI-POS_LLH: a rough position (about 10 km) is enough to narrow the satellite search.
+void Gps::assistPosition(double latDeg, double lonDeg) {
+  if (!active_ || (latDeg == 0 && lonDeg == 0)) return;
+  uint8_t p[20] = {0x01, 0x00, 0, 0};
+  put32(p + 4, (uint32_t)(int32_t)lround(latDeg * 1e7));
+  put32(p + 8, (uint32_t)(int32_t)lround(lonDeg * 1e7));
+  put32(p + 12, 0);        // altitude (cm), not known
+  put32(p + 16, 1000000);  // accuracy 10 km, in cm
+  sendUbx(0x13, 0x40, p, sizeof(p));
+  LOGD("GPS", "start position sent to the receiver");
+}
+
+// UBX-MGA-INI-TIME_UTC: the time from the phone, good to about a second.
+void Gps::assistTime(uint32_t utcEpoch) {
+  assistEpoch_ = utcEpoch;
+  assistAtMs_ = millis();
+  if (active_ && locked_) sendAssist();
+}
+
+void Gps::sendAssist() {
+  if (!assistEpoch_) return;
+  time_t t = (time_t)(assistEpoch_ + (millis() - assistAtMs_) / 1000);
+  struct tm u;
+  gmtime_r(&t, &u);
+  uint8_t p[24] = {0x10, 0x00, 0x00, 0x80};  // time_utc, version 0, no reference edge, leap seconds unknown
+  p[4] = (uint16_t)(u.tm_year + 1900) & 0xFF;
+  p[5] = (uint16_t)(u.tm_year + 1900) >> 8;
+  p[6] = (uint8_t)(u.tm_mon + 1);
+  p[7] = (uint8_t)u.tm_mday;
+  p[8] = (uint8_t)u.tm_hour;
+  p[9] = (uint8_t)u.tm_min;
+  p[10] = (uint8_t)u.tm_sec;
+  p[18] = 2;  // accuracy 2 s (U2 at 18..19)
+  sendUbx(0x13, 0x40, p, sizeof(p));
+  LOGD("GPS", "phone time sent to the receiver");
+}
+
 void Gps::sendConfig() {
   uint16_t measMs = 1000 / constrain(g_cfg.gpsRateHz, 1, 10);
   valset({{CFG_RATE_MEAS, measMs},
@@ -151,6 +213,9 @@ void Gps::sendConfig() {
   // Its own message: the receiver rejects a whole VALSET if it dislikes one key, and this one
   // is cosmetic, so it must not take the settings above down with it.
   valset({{CFG_TP_TP1_ENA, g_cfg.gpsLed ? 1u : 0u}});
+  delay(20);
+  assistPosition(g_cfg.startLat, g_cfg.startLon);
+  sendAssist();
 }
 
 void Gps::update(uint32_t nowMs) {
@@ -300,5 +365,21 @@ void Gps::read(uint32_t nowMs, GpsData& out) {
   out.second = gps_.time.second();
   out.centisecond = gps_.time.centisecond();
   out.utcEpoch = utcEpoch();
+  // Until the GPS has the time, the phone's or watch's (given to assistTime) stands in for it: the flight log can then start
+  // at takeoff however late the first fix comes. utcEpoch stays 0: the resume check wants the receiver's own time.
+  out.timeFromPhone = false;
+  if (assistEpoch_ && (!out.timeValid || !out.dateValid)) {
+    time_t t = (time_t)(assistEpoch_ + (nowMs - assistAtMs_) / 1000);
+    struct tm u;
+    gmtime_r(&t, &u);
+    out.timeValid = out.dateValid = out.timeFromPhone = true;
+    out.year = (uint16_t)(u.tm_year + 1900);
+    out.month = (uint8_t)(u.tm_mon + 1);
+    out.day = (uint8_t)u.tm_mday;
+    out.hour = (uint8_t)u.tm_hour;
+    out.minute = (uint8_t)u.tm_min;
+    out.second = (uint8_t)u.tm_sec;
+    out.centisecond = 0;
+  }
 }
 

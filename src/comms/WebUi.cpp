@@ -20,6 +20,7 @@
 #include <esp_task_wdt.h>
 #include <lwip/sockets.h>
 #include <sys/stat.h>
+#include <sys/time.h>
 
 #include "App.h"
 #include "Hardware.h"
@@ -674,6 +675,25 @@ void handleAction() {
     g_cfg.lzElevM = n.altMslM;
     settings::save();
     speech::say(audio::Priority::Normal, "lz_set");
+  } else if (what == "start_here") {  // the GPS start position (a help for the first fix) from where the vario is now, when it has a strong lock
+    if (!n.gpsGood) {  // the page then asks the phone instead
+      sendError(409, "no strong GPS lock");
+      return;
+    }
+    g_cfg.startLat = n.lat;
+    g_cfg.startLon = n.lon;
+    settings::save();
+    app.gps.assistPosition(g_cfg.startLat, g_cfg.startLon);  // no harm if it has a fix already; it helps if it has lost it
+  } else if (what == "lz_reset") {  // the ground is here: height above ground starts again at zero
+    if (!app.flight.zeroAgl(n)) {
+      sendError(409, n.baroOk ? "flying" : "no barometer");
+      return;
+    }
+    if (g_cfg.lzMode == LZ_MANUAL) {  // a manual landing zone keeps its place but its height is now this one
+      g_cfg.lzElevM = n.altMslM;
+      settings::save();
+    }
+    speech::say(audio::Priority::Normal, "lz_set");
   } else if (what == "lz_takeoff") {
     g_cfg.lzMode = LZ_TAKEOFF;
     settings::save();
@@ -1015,6 +1035,20 @@ void handleVoiceDone() {
   restartAtMs = millis() + 1000;
 }
 
+// The phone's clock, sent by the page when it opens: the GPS is told the time (it finds satellites faster), and the vario's own
+// clock is set. POST /api/time?t=<seconds since 1970, UTC>.
+void handleTime() {
+  const long long t = server.hasArg("t") ? atoll(server.arg("t").c_str()) : 0;
+  if (t < 1700000000LL || t > 4100000000LL) {  // not a believable date (2023 to 2100)
+    sendError(400, "bad time");
+    return;
+  }
+  actionSetClock((uint32_t)t);
+  JsonDocument doc;
+  doc["ok"] = true;
+  sendJson(doc);
+}
+
 void handleRoot() { server.send_P(200, "text/html", kIndexHtml); }
 
 // Web app manifest: asks an installed / home-screen copy of the page to stay in portrait.
@@ -1134,6 +1168,7 @@ void begin() {
   route("/api/settings", HTTP_POST, handlePostSettings);
   route("/api/schema", HTTP_GET, handleSchema);
   route("/api/action", HTTP_POST, handleAction);
+  route("/api/time", HTTP_POST, handleTime);
   route("/api/areas", HTTP_GET, handleGetAreas);
   route("/api/areas", HTTP_POST, handlePostAreas);
   route("/api/logs", HTTP_GET, handleLogs);

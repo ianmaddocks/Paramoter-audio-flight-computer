@@ -129,6 +129,14 @@ FlightEvent Flight::update(uint32_t now, const Baro& baro, const GpsData& gps, N
   // climb or sink does. Otherwise the reference trails a climb by only a few metres and a
   // take-off is never seen, and height above ground reads low afterwards.
   if (n.baroOk && fabsf(n.varioMs) >= g_cfg.groundHoldVarioMs) still = false;
+  if (!flying_ && !bootZeroed_ && n.baroOk) {  // power-up: height above ground starts at zero here, not once the vario is judged still
+    groundAlt_ = alt;
+    groundValid_ = true;
+    groundStd_ = n.altStdM;
+    groundStdValid_ = true;
+    bootZeroed_ = true;
+    LOGI("FLT", "AGL zero taken at power-up");
+  }
   if (!flying_) {
     if (still && (n.baroOk || gpsAltOk)) {
       if (!groundValid_) {
@@ -262,6 +270,21 @@ void Flight::importState(const FlightRecord& r, uint32_t now) {
   takeoffCourseDeg_ = r.takeoffCourseDeg;
   stillSinceMs_ = 0;
   resumePending_ = true;
+}
+
+bool Flight::zeroAgl(const NavState& n) {
+  if (flying_ || !n.baroOk) return false;
+  groundAlt_ = lastAlt_;
+  groundValid_ = true;
+  groundStd_ = n.altStdM;
+  groundStdValid_ = true;
+  bootZeroed_ = true;
+  if (n.fix) {
+    autoLzLat_ = n.lat;
+    autoLzLon_ = n.lon;
+    autoLzValid_ = true;
+  }
+  return true;
 }
 
 void Flight::abandonFlight() {

@@ -5,7 +5,7 @@
 
 // The 20-byte, little-endian packet sent to the pilot's watch (ParaWatch app, Sources/WatchPacket.swift;
 // keep the two in step). One notification at the default MTU, so it is never split.
-//   0 version  1 flags  2 sequence  3 battery %
+//   0 version  1 flags (see Flag below)  2 sequence  3 battery %
 //   4 AGL dm (int16)       6 climb cm/s (int16)    8 flight time s     10 wind from, degrees
 //  12 wind speed cm/s     14 ground speed cm/s    16 track, degrees    18 vario mode (0 off, 1 auto, 2 on)
 //  19 bearing to the landing zone, degrees / 2 (only with the LzOk flag, otherwise 0)
@@ -13,7 +13,9 @@ namespace watchpacket {
 
 constexpr uint8_t kVersion = 1;
 constexpr size_t kSize = 20;
-enum Flag : uint8_t { BaroOk = 1, AglOk = 2, Flying = 4, WindOk = 8, SpeedOk = 16, LzOk = 32 };
+// GpsFitted: a GPS module is present. GpsFix: it has a position fix. A watch shows "GPS not locked" when GpsFitted is set and GpsFix is not
+// (both clear: a Basic vario, nothing to show). Older watch apps ignore the two bits.
+enum Flag : uint8_t { BaroOk = 1, AglOk = 2, Flying = 4, WindOk = 8, SpeedOk = 16, LzOk = 32, GpsFitted = 64, GpsFix = 128 };
 
 struct Data {
   uint8_t flags = 0, seq = 0, batteryPct = 0, varioMode = 1;
