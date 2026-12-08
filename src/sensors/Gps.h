@@ -22,6 +22,10 @@ class Gps {
   void update(uint32_t nowMs);
   // Latest values as plain data.
   void read(uint32_t nowMs, GpsData& out);
+  // Aiding for a faster first fix (UBX-MGA-INI): the time from the phone, and a rough starting position. Kept and sent again
+  // when the receiver is (re)configured, as it may not have been there when the phone connected.
+  void assistTime(uint32_t utcEpoch);
+  void assistPosition(double latDeg, double lonDeg);
 
 #if PV_TEST
   // Test build: forget that a GPS was ever seen and start the detection time again.
@@ -36,6 +40,10 @@ class Gps {
 
   void openBaud(uint32_t baud);
   void valset(std::initializer_list<KV> kvs);
+  void sendUbx(uint8_t cls, uint8_t id, const uint8_t* payload, uint16_t len);
+  void sendAssist();
+  uint32_t assistEpoch_ = 0;     // phone time when it was given, 0 = none
+  uint32_t assistAtMs_ = 0;      // millis() then
   void sendConfig();
   void screenFix(uint32_t nowMs);
   bool steady(uint32_t nowMs) const;

@@ -63,6 +63,9 @@ class Flight {
   void addFlightTime(uint32_t seconds) { takeoffMs_ -= seconds * 1000; }
   // Drops a restored flight that turned out to be stale, without a landing event.
   void abandonFlight();
+  // "Reset LZ": the ground is here. Height above ground restarts at zero (and the automatic landing zone moves here, when there
+  // is a position). Only on the ground: false while flying.
+  bool zeroAgl(const NavState& nav);
 
  private:
   bool resumePending_ = false;
@@ -79,6 +82,7 @@ class Flight {
   float groundAlt_ = 0;
   bool groundStdValid_ = false;
   float groundStd_ = 0;  // baro-only ground reference for takeoff height gain
+  bool bootZeroed_ = false;  // the ground reference has been taken at power-up
   bool autoLzValid_ = false;
   double autoLzLat_ = 0, autoLzLon_ = 0;
 

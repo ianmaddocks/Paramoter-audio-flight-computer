@@ -139,6 +139,10 @@ body.replay #flightActions,body.replay #groundActions,body.replay #b-fs{display:
 #rpMap[hidden],#rpCharts[hidden]{display:none}
 .rpRead{background:rgba(255,255,255,.88);color:#111;border-radius:8px;padding:4px 9px;font-size:15px;line-height:1.25;box-shadow:0 1px 4px rgba(0,0,0,.35)}
 .rpRead b{font-size:19px}
+/* The attribution wraps over the full width on a phone and hid the AGL line of the readout: keep it small, in the right-hand
+   part of the map, and the readout above everything at the bottom left. */
+#rpMap .leaflet-control-attribution{font-size:10px;line-height:1.3;max-width:58%}
+#rpMap .leaflet-bottom.leaflet-left{z-index:1000}
 .rpbar{display:inline-block;width:110px;height:8px;vertical-align:middle;border-radius:4px;background:linear-gradient(90deg,hsl(240,85%,50%),hsl(180,85%,50%),hsl(120,85%,50%),hsl(60,85%,50%),hsl(0,85%,50%))}
 #helpDoc{font-size:14px;line-height:1.5;overflow-wrap:anywhere}
 #helpDoc h1{font-size:20px;margin:14px 0 6px}#helpDoc h2{font-size:17px;margin:18px 0 6px}#helpDoc h3{font-size:15px;margin:14px 0 4px}
@@ -713,6 +717,24 @@ function render(){
       if(f.k==='lzElevM'){  // fills the three above from where the vario is now (needs a GPS fix)
         const r=document.createElement('div');r.className='row';
         const b=document.createElement('button');b.type='button';b.id='b-lz-here';b.textContent='Use current position';b.onclick=()=>act('lz_here');
+        const z=document.createElement('button');z.type='button';z.id='b-lz-reset';z.textContent='Reset LZ';z.title='Height above ground starts again at zero, here';z.onclick=()=>act('lz_reset');
+        r.appendChild(b);r.appendChild(z);d.appendChild(r);
+      }
+      if(f.k==='startLon'){  // one button: the vario's own position when its GPS has a strong lock, otherwise the phone's
+        const r=document.createElement('div');r.className='row';
+        const b=document.createElement('button');b.type='button';b.id='b-start-here';b.textContent='Use current location';
+        const fromPhone=()=>{
+          if(!navigator.geolocation||window.isSecureContext===false){toast('No strong GPS lock, and the phone location is not available on this page (the browser only allows it on https)');return}
+          navigator.geolocation.getCurrentPosition(async pos=>{
+            cfg.startLat=+pos.coords.latitude.toFixed(7);cfg.startLon=+pos.coords.longitude.toFixed(7);
+            await saveSettings();loadSettings();toast('Start position set from the phone')
+          },err=>toast(err&&err.code===1?'Location was refused: allow it for this page':"Could not get the phone's location"),{enableHighAccuracy:false,timeout:15000,maximumAge:600000})};
+        b.onclick=async()=>{
+          try{const x=await fetch('/api/action?do=start_here',{method:'POST'}),j=await x.json();
+            if(x.ok){loadSettings();toast("Start position set from the vario's GPS");return}
+            if(j.error!=='no strong GPS lock')throw j.error}
+          catch(e){if(e)return toast('Failed: '+e)}
+          fromPhone()};
         r.appendChild(b);d.appendChild(r);
       }
       if(f.k==='maintWifi'){
@@ -1034,7 +1056,7 @@ async function act(a){
   try{const r=await fetch('/api/action?do='+a,{method:'POST'});const j=await r.json();if(!r.ok)throw j.error;
     toast(a==='restart'||a==='defaults'?'Restarting…':'Done');
     if(a.startsWith('lz_')||a==='vario')loadSettings();
-  }catch(e){toast(a==='lz_here'&&e==='no GPS fix'?'No GPS fix':'Failed: '+e)}
+  }catch(e){toast(a==='lz_here'&&e==='no GPS fix'?'No GPS fix':a==='lz_reset'&&e==='flying'?'Not while flying':'Failed: '+e)}
 }
 document.querySelectorAll('button[data-a]').forEach(b=>b.onclick=()=>act(b.dataset.a));
 
@@ -1202,6 +1224,7 @@ function rpMapInit(){
   // speed and height above ground now, over the map
   const Ro=L.Control.extend({onAdd(){const e=L.DomUtil.create('div','rpRead');e.id='rpRead';return e}});
   new Ro({position:'bottomleft'}).addTo(rpMap);
+  rpMap.attributionControl.setPrefix(false);  // no "Leaflet" flag text: more room for the readout
   rpMapDraw();
 }
 async function rpMapDraw(){
@@ -1540,6 +1563,8 @@ async function boot(){
 }
 boot();
 layout();buildHelp();pollHeight();
+// The phone's clock to the vario: its GPS finds satellites faster when it knows the time.
+fetch('/api/time?t='+Math.floor(Date.now()/1000),{method:'POST'}).catch(()=>{});
 // Full screen: hides the browser's address bar and the phone's own bars, much as an installed app would.
 // (Installing the page is not possible over plain HTTP; this works anywhere the browser supports it.)
 (function(){

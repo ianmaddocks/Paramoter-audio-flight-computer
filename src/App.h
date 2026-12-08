@@ -67,6 +67,8 @@ void actionToggleMute();
 // Vario button: 0 Off (muted), 1 Auto (while flying), 2 On (also on the ground).
 int varioMode();
 void actionSetVarioMode(int mode);
+// The time from the phone (page) or the watch: sets the vario clock and helps the GPS (and the flight log) before it has the time.
+void actionSetClock(uint32_t utcEpoch);
 void actionTellMe();
 void actionResetFlight();
 

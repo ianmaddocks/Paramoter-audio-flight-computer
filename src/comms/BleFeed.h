@@ -23,6 +23,7 @@ class BleFeed {
   int clients() const;
   void sendWatch(const NavState& nav, const Wind& wind, int batteryPct, int varioMode);
   int takeVarioModeRequest();  // 0..2 as written by the watch, or -1
+  uint32_t takeClockRequest();  // UTC seconds written by the watch, or 0
   int takeVolumeSteps();       // volume steps asked for by the watch since last time (+ louder)
   void sendVolume(int pct);    // tells the watch the vario volume
 

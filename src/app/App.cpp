@@ -10,6 +10,8 @@
 // this loop takes.
 #include "App.h"
 
+#include <sys/time.h>
+
 #include <Arduino.h>
 #include <LittleFS.h>
 #include <Wire.h>
@@ -319,6 +321,13 @@ struct BeforeOff {
 } gBeforeOff;
 }  // namespace
 
+void actionSetClock(uint32_t utcEpoch) {
+  if (utcEpoch < 1700000000u || utcEpoch > 4100000000u) return;  // not a believable date (2023 to 2100)
+  struct timeval tv = {(time_t)utcEpoch, 0};
+  settimeofday(&tv, nullptr);
+  app.gps.assistTime(utcEpoch);
+}
+
 void actionSetVarioMode(int mode) {
   if (mode < 0 || mode > 2) return;
   const int now = varioMode();
@@ -460,6 +469,7 @@ void appLoop() {
 
   app.ble.update(app.nav, app.gpsData, app.battery.percent(), app.logger.active());
   app.ble.sendWatch(app.nav, app.wind, app.battery.percent(), varioMode());
+  if (const uint32_t watchClock = app.ble.takeClockRequest()) actionSetClock(watchClock);
   const int watchMode = app.ble.takeVarioModeRequest();
   if (watchMode >= 0 && watchMode != varioMode()) actionSetVarioMode(watchMode);
   // Volume from the watch bezel, 5 % a step (as the + and - of the page's Volume tile): speech and the vario tone move together,

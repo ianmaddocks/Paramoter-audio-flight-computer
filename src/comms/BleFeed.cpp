@@ -23,11 +23,12 @@ const char* kManufacturerChar = "2A29";
 const char* kModelChar = "2A24";
 const char* kWatchService = "7A1E0001-5D3B-4C8E-9F21-6B0A2D9C4E10";
 const char* kWatchData = "7A1E0002-5D3B-4C8E-9F21-6B0A2D9C4E10";     // notify: WatchPacket.h
-const char* kWatchCommand = "7A1E0003-5D3B-4C8E-9F21-6B0A2D9C4E10";  // write: {1, vario mode} or {2, volume step}
+const char* kWatchCommand = "7A1E0003-5D3B-4C8E-9F21-6B0A2D9C4E10";  // write: {1, vario mode}, {2, volume step} or {3, UTC seconds since 1970 as 4 bytes, little-endian}
 const char* kWatchVolume = "7A1E0004-5D3B-4C8E-9F21-6B0A2D9C4E10";   // read, notify: vario volume %
 
 // Written from the Bluetooth task, acted on by the main loop.
 std::atomic<int> varioModeRequest{-1};
+std::atomic<uint32_t> clockRequest{0};  // the watch's time, taken by the main loop
 std::atomic<int> volumeSteps{0};  // signed: +1 louder, -1 quieter, added up until taken
 
 class WatchCommandCallbacks : public NimBLECharacteristicCallbacks {
@@ -35,6 +36,8 @@ class WatchCommandCallbacks : public NimBLECharacteristicCallbacks {
     const std::string v = c->getValue();
     if (v.size() == 2 && v[0] == 1 && (uint8_t)v[1] <= 2) varioModeRequest = v[1];
     if (v.size() == 2 && v[0] == 2) volumeSteps += (int8_t)v[1];
+    if (v.size() == 5 && v[0] == 3)
+      clockRequest = (uint32_t)(uint8_t)v[1] | (uint32_t)(uint8_t)v[2] << 8 | (uint32_t)(uint8_t)v[3] << 16 | (uint32_t)(uint8_t)v[4] << 24;
   }
 };
 
@@ -137,6 +140,10 @@ void BleFeed::sendWatch(const NavState& nav, const Wind& wind, int batteryPct, i
   if (nav.flying) d.flags |= watchpacket::Flying;
   if (wind.valid()) d.flags |= watchpacket::WindOk;
   if (nav.speedOk) d.flags |= watchpacket::SpeedOk;
+  if (hw::hasGps()) {
+    d.flags |= watchpacket::GpsFitted;
+    if (nav.fix) d.flags |= watchpacket::GpsFix;
+  }
   d.seq = watchSeq_++;
   d.batteryPct = constrain(batteryPct, 0, 100);
   d.varioMode = varioMode;
@@ -165,6 +172,7 @@ void BleFeed::sendWatch(const NavState& nav, const Wind& wind, int batteryPct, i
   watchData_->notify();
 }
 
+uint32_t BleFeed::takeClockRequest() { return clockRequest.exchange(0); }
 int BleFeed::takeVarioModeRequest() { return varioModeRequest.exchange(-1); }
 
 int BleFeed::takeVolumeSteps() { return volumeSteps.exchange(0); }

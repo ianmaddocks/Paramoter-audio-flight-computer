@@ -78,6 +78,10 @@ struct Settings {
   double lzLon = 0.0;
   float lzElevM = 0.0f;
 
+  // Where the vario is usually switched on: told to the GPS as its starting position, which shortens the first fix.
+  double startLat = 51.7945704;
+  double startLon = 0.9257960;
+
   int32_t circuitSide = CS_PILOT;
   float circuitHeightM = 152.4f;  // 500 ft
   float upwindLegM = 120.0f;
