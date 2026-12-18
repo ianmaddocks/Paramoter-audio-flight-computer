@@ -713,7 +713,7 @@ function render(){
     // The maintenance connection (for the maker and testers) is a sub-section that exists only while its switch is on.
     const MAINT=['serverSsid','serverPass','serverGiveUpS'];
     groups[g].forEach(f=>{
-      if(MAINT.includes(f.k))return;
+      if(MAINT.includes(f.k)||f.k==='assistChipcode')return;  // (the chipcode is kept in the settings but not shown)
       d.appendChild(field(f));
       if(f.k==='lzElevM'){  // fills the three above from where the vario is now (needs a GPS fix)
         const r=document.createElement('div');r.className='row';
@@ -727,12 +727,10 @@ function render(){
         b.onclick=()=>act('start_here');
         r.appendChild(b);d.appendChild(r);
       }
-      if(f.k==='assistDays'){  // satellite orbit data from u-blox, through the relay, for the GPS
+      if(f.k==='assistDays'){  // satellite orbit data from u-blox, through the relay, for the GPS: fetched by the page itself
         const r=document.createElement('div');r.className='row';
-        const b=document.createElement('button');b.type='button';b.id='b-assist';b.textContent='Get satellite data now';
         const m=document.createElement('span');m.className='mut';m.id='assist-msg';m.textContent=assistLast;
-        b.onclick=()=>assistRun();
-        r.appendChild(b);r.appendChild(m);d.appendChild(r);
+        r.appendChild(m);d.appendChild(r);assistShow();
       }
       if(f.k==='maintWifi'){
         const m=document.createElement('div');m.className='maintbox';m.dataset.showif='maintWifi';m.hidden=!cfg.maintWifi;
@@ -838,7 +836,7 @@ async function saveSettings(){
     const r=await fetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cfg)});
     const j=await r.json();if(!r.ok)throw j.error;
     restartRequired=restartRequired||j.restart;
-    if(revision===saveRevision){cfg=j.settings;txt('saveState',restartRequired?'Saved · restart required':'Saved')}
+    if(revision===saveRevision){cfg=j.settings;txt('saveState',restartRequired?'Saved · restart required':'Saved');if(cfg.assistToken&&!cfg.assistChipcode&&!assistBusy)setTimeout(assistAuto,1500)}
     else saveAgain=true;
   }catch(e){if(revision===saveRevision)txt('saveState','Save failed: '+e)}
   finally{
@@ -1047,30 +1045,37 @@ $('#updGo').onclick=updInstall;
 $('#updCheck').onclick=checkUpdate;$('#updClose').onclick=updCloseBtn;
 $('#updModal').onclick=e=>{if(e.target.id==='updModal')updClose()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')updClose()});
-// AssistNow: u-blox does not let a page read its replies, so the page goes through the relay (tools/assistnow-relay). It registers
-// the GPS once (the relay passes the token and the receiver's IDs on and gives back the chipcode), then fetches the orbits for that
-// chipcode and hands the file to the vario, which gives it to the GPS once it has the time.
-let assistLast='',assistBusy=false;
+// AssistNow: u-blox does not let a page read its replies, so the page goes through a small relay (tools/assistnow-relay). Once the
+// token is set the page does everything by itself: it registers the GPS (the relay passes the token and the receiver's IDs on and
+// gives back the chipcode, kept in the settings and not shown), then fetches the orbits for that chipcode and hands the file to the
+// vario, which gives it to the GPS once it has the time. New orbits are fetched when the stored ones are about to run out.
+const ASSIST_RELAY='https://paravario-assist.ian-80b.workers.dev';
+let assistLast='',assistBusy=false,assistTries=0;
 function assistSay(t){assistLast=t;const e=document.getElementById('assist-msg');if(e)e.textContent=t}
-async function assistRun(){
-  if(assistBusy)return;assistBusy=true;
+async function assistShow(){  // the line under the settings: when the orbits were last loaded
   try{
-    const relay=(cfg.assistRelay||'').trim().replace(/\/+$/,'');
-    if(!relay){assistSay('Enter the relay address first.');return}
+    const i=await fetch('/api/assist').then(r=>r.json());
+    if(assistBusy)return;
+    assistSay(!cfg.assistToken?'Enter the token and the page fetches the satellite data itself.':
+      i.at?'Orbits last loaded '+new Date(i.at*1000).toLocaleString()+' ('+Math.round(i.bytes/1000)+' kB).':'No orbits loaded yet.');
+  }catch(e){}
+}
+async function assistRun(){
+  if(assistBusy)return false;assistBusy=true;
+  try{
     let info=await fetch('/api/assist').then(r=>r.json());
-    if(info.flying){assistSay('Not in flight.');return}
+    if(info.flying){assistSay('Not in flight.');return true}
     if(!cfg.assistChipcode){
-      if(!cfg.assistToken){assistSay('Enter the AssistNow token first.');return}
       for(let i=0;i<8&&!info.uniq;i++){assistSay('Asking the GPS for its ID...');await sleep(2000);info=await fetch('/api/assist').then(r=>r.json())}
-      if(!info.uniq){assistSay('The GPS did not give its ID (is it connected?).');return}
+      if(!info.uniq)throw new Error('the GPS did not give its ID');
       assistSay('Registering the GPS with u-blox...');
-      const rr=await fetch(relay+'/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:cfg.assistToken,uniq:info.uniq,ver:info.ver})});
+      const rr=await fetch(ASSIST_RELAY+'/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:cfg.assistToken,uniq:info.uniq,ver:info.ver})});
       const j=await rr.json().catch(()=>({}));
       if(!rr.ok||!j.chipcode)throw new Error(j.error||('u-blox said '+rr.status));
-      cfg.assistChipcode=j.chipcode;await saveSettings();render();
+      cfg.assistChipcode=j.chipcode;await saveSettings();
     }
     assistSay('Downloading orbit data...');
-    const rs=await fetch(relay+'/orbits?chipcode='+encodeURIComponent(cfg.assistChipcode)+'&days='+(cfg.assistDays||3));
+    const rs=await fetch(ASSIST_RELAY+'/orbits?chipcode='+encodeURIComponent(cfg.assistChipcode)+'&days='+(cfg.assistDays||3));
     if(!rs.ok){const j=await rs.json().catch(()=>({}));throw new Error(j.error||('u-blox said '+rs.status))}
     const blob=await rs.blob();
     if(blob.size<100)throw new Error('u-blox sent no orbit data');
@@ -1079,17 +1084,21 @@ async function assistRun(){
     assistSay('Sending '+Math.round(blob.size/1000)+' kB to the vario...');
     const up=await fetch('/api/assist?t='+Math.floor(Date.now()/1000),{method:'POST',body:fd});
     if(!up.ok){const j=await up.json().catch(()=>({}));throw new Error(j.error||'the vario refused it')}
-    assistSay('Done: '+Math.round(blob.size/1000)+' kB of orbit data stored. The GPS gets it when this page has given it the time.');
-  }catch(e){assistSay('Failed: '+e.message)}
+    assistTries=0;assistBusy=false;assistShow();
+    return true;
+  }catch(e){assistSay('Orbit data not loaded: '+e.message);return false}
   finally{assistBusy=false}
 }
-// On opening the page, when everything is set and the stored data is more than 5 days old (or there is none).
+// When the page opens and when the token is entered: if there are no orbits, or they are about to run out (a fetch covers the days
+// set, so it is renewed a day before the last one), fetch them. A failure is tried again after 30 s, three times (a chipcode only
+// just made is sometimes refused for a moment).
 async function assistAuto(){
   try{
-    if(!cfg||!cfg.assistRelay||!cfg.assistChipcode)return;
+    if(!cfg||!cfg.assistToken||assistBusy)return;
     const i=await fetch('/api/assist').then(r=>r.json());
-    if(i.flying||(i.at&&Date.now()/1000-i.at<5*86400))return;
-    assistRun();
+    const keep=Math.max(1,(cfg.assistDays||3)-1)*86400;
+    if(i.flying||(cfg.assistChipcode&&i.at&&Date.now()/1000-i.at<keep)){assistShow();return}
+    if(!(await assistRun())&&++assistTries<3)setTimeout(assistAuto,30000);
   }catch(e){}
 }
 async function act(a){

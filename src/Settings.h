@@ -159,7 +159,6 @@ struct Settings {
   bool igcQnhAlt = true;
   char assistChipcode[64] = "";  // u-blox AssistNow device code, got by the page through the relay (tools/assistnow-relay)
   char assistToken[48] = "";     // the ZTP token of the Thingstream device profile (used once, to get the chipcode)
-  char assistRelay[96] = "";     // address of the relay (a Cloudflare Worker) the page fetches the orbit data through
   int32_t assistDays = 3;        // days of orbits to fetch (the service gives 1, 3, 7 or 14)
   char pilotName[32] = "";
   char gliderType[32] = "Paramotor";

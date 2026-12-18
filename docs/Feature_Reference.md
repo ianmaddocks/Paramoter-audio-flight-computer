@@ -847,12 +847,11 @@ Help the GPS find its position sooner after power-up.
 Where you usually switch the vario on. It is told to the GPS as a rough starting position (about 10 km is enough, so a place to 0.1° will do). **Use current location** fills both from the vario's own GPS once it has a strong lock.
 
 ### Satellite orbits (u-blox AssistNow)
-Gives the GPS the satellite orbits ahead of time, which shortens the first fix. It is free for one receiver. u-blox does not let a web page read its replies, so the page goes through a small relay you set up once (tools/assistnow-relay, a free Cloudflare Worker; its README has the steps).
+Gives the GPS the satellite orbits ahead of time, which shortens the first fix. It is free for one receiver. Everything is done by the page once you enter the token.
 1. Create a free account on the Thingstream portal (portal.thingstream.io), then Services, ZTP, Device Profiles, Create Profile: type AssistNow, chip OTHER, profile type Evaluation. Copy its token.
-2. Enter the relay's address and the token in the settings here, and press **Get satellite data now** (phone connected to the vario, with internet). The page registers the GPS and fills in the **chipcode**, then fetches **Days of satellite orbits** (default 3) and stores them in the vario.
-3. From then on the page fetches new orbits by itself when it opens, if the stored ones are more than 5 days old.
+2. Paste it into **u-blox AssistNow token**, with the phone connected to the vario and online.
 
-At power-up the GPS is given the orbits as soon as the page has given it the time, so open the page before you take off. Nothing is fetched in flight.
+The page registers the GPS with u-blox, fetches **Days of satellite orbits** (default 3) and stores them in the vario. The line under the settings shows when they were last loaded. It fetches new ones by itself when it opens, a day before the stored ones run out; a failed fetch is tried again after 30 s. At power-up the GPS is given the orbits as soon as the page has given it the time, so open the page before you take off. Nothing is fetched in flight.
 
 <a id="adv-settings-logging"></a>
 ## Settings: Logging
