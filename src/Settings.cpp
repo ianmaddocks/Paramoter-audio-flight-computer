@@ -177,7 +177,10 @@ const Field kFields[] = {
     I(igcPreS, "Logging", "Keep this much track before takeoff (RAM only, 0 = off)", "s", 0, 120),
     I(memGuardKb, "Logging", "Restart (keeping the flight) if free memory stays below (0 = never)", "kB", 0, 64),
     I(memGuardS, "Logging", "... for this long", "s", 10, 300),
-    S(assistChipcode, "GPS start", "u-blox AssistNow chipcode (for Fetch AssistNow)"),
+    S(assistRelay, "GPS start", "u-blox AssistNow relay address"),
+    S(assistToken, "GPS start", "u-blox AssistNow token (from your Thingstream device profile)"),
+    S(assistChipcode, "GPS start", "u-blox AssistNow chipcode (filled in by the page)"),
+    I(assistDays, "GPS start", "Days of satellite orbits to fetch", "days", 1, 14),
     S(pilotName, "Logging", "Pilot name"),
     S(gliderType, "Logging", "Wing / motor"),
 };

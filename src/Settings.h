@@ -81,8 +81,8 @@ struct Settings {
   float lzElevM = 0.0f;
 
   // Where the vario is usually switched on: told to the GPS as its starting position, which shortens the first fix.
-  double startLat = 51.7945704;
-  double startLon = 0.9257960;
+  double startLat = 51.8;  // about 10 km is all the GPS needs, so no more digits
+  double startLon = 0.9;
 
   int32_t circuitSide = CS_PILOT;
   float circuitHeightM = 152.4f;  // 500 ft
@@ -157,7 +157,10 @@ struct Settings {
   bool igcEnabled = true;
   int32_t igcPreS = 20;
   bool igcQnhAlt = true;
-  char assistChipcode[64] = "";  // u-blox AssistNow device code, used by the page's Fetch AssistNow
+  char assistChipcode[64] = "";  // u-blox AssistNow device code, got by the page through the relay (tools/assistnow-relay)
+  char assistToken[48] = "";     // the ZTP token of the Thingstream device profile (used once, to get the chipcode)
+  char assistRelay[96] = "";     // address of the relay (a Cloudflare Worker) the page fetches the orbit data through
+  int32_t assistDays = 3;        // days of orbits to fetch (the service gives 1, 3, 7 or 14)
   char pilotName[32] = "";
   char gliderType[32] = "Paramotor";
 };

@@ -1,5 +1,6 @@
 #include "Gps.h"
 
+#include <LittleFS.h>
 #include <Preferences.h>
 #include <time.h>
 
@@ -172,11 +173,122 @@ void Gps::assistPosition(double latDeg, double lonDeg) {
   LOGD("GPS", "start position sent to the receiver");
 }
 
-// AssistNow data fetched by the phone's page: UBX messages, sent on as they are.
-bool Gps::assistRaw(const uint8_t* data, size_t len) {
-  if (!active_ || !len) return false;
-  ser_.write(data, len);
+String Gps::hexOf(const uint8_t* p, uint16_t n) {
+  static const char* d = "0123456789ABCDEF";
+  String s;
+  s.reserve(n * 2 + 1);
+  for (uint16_t i = 0; i < n; ++i) {
+    s += d[p[i] >> 4];
+    s += d[p[i] & 15];
+  }
+  return s;
+}
+
+// Asks the receiver for UBX-SEC-UNIQID and UBX-MON-VER; the answers are picked out of its output by ubxFeed.
+void Gps::requestIds() {
+  if (!active_ || !locked_) return;
+  sendUbx(0x27, 0x03, nullptr, 0);
+  sendUbx(0x0A, 0x04, nullptr, 0);
+}
+
+bool Gps::ids(String& uniqHex, String& verHex) const {
+  if (!uniqLen_ || !verLen_) return false;
+  uniqHex = hexOf(uniq_, uniqLen_);
+  verHex = hexOf(ver_, verLen_);
   return true;
+}
+
+// Finds UBX frames in the byte stream (the receiver also sends NMEA text) and keeps the two the registration needs, whole.
+void Gps::ubxFeed(uint8_t c) {
+  auto& u = ubx_;
+  switch (u.st) {
+    case 0: if (c == 0xB5) { u.st = 1; u.buf[0] = c; } break;
+    case 1: u.st = c == 0x62 ? 2 : 0; u.buf[1] = c; break;
+    case 2: u.cls = u.buf[2] = c; u.ckA = c; u.ckB = c; u.st = 3; break;
+    case 3: u.id = u.buf[3] = c; u.ckA += c; u.ckB += u.ckA; u.st = 4; break;
+    case 4: u.len = c; u.buf[4] = c; u.ckA += c; u.ckB += u.ckA; u.st = 5; break;
+    case 5:
+      u.len |= (uint16_t)c << 8;
+      u.buf[5] = c;
+      u.ckA += c;
+      u.ckB += u.ckA;
+      u.pos = 0;
+      u.st = (u.len > 320) ? 0 : (u.len ? 6 : 7);
+      break;
+    case 6:
+      u.buf[6 + u.pos++] = c;
+      u.ckA += c;
+      u.ckB += u.ckA;
+      if (u.pos >= u.len) u.st = 7;
+      break;
+    case 7: u.st = c == u.ckA ? 8 : 0; u.buf[6 + u.len] = c; break;
+    case 8:
+      u.st = 0;
+      if (c != u.ckB) break;
+      u.buf[7 + u.len] = c;
+      if (u.cls == 0x27 && u.id == 0x03 && u.len + 8 <= sizeof(uniq_)) {
+        memcpy(uniq_, u.buf, u.len + 8);
+        uniqLen_ = u.len + 8;
+      } else if (u.cls == 0x0A && u.id == 0x04 && u.len + 8 <= sizeof(ver_)) {
+        memcpy(ver_, u.buf, u.len + 8);
+        verLen_ = u.len + 8;
+      }
+      break;
+  }
+}
+
+// The stored orbit data goes to the receiver as it is, but only today's MGA-ANO messages (the receiver keeps no more than that
+// anyway) and a few at a time, only while the receiver's input buffer has room. Needs the time to have been given first.
+void Gps::startOrbits() {
+  if (!orbWanted_ || !active_ || !locked_ || !assistEpoch_ || orbOn_) return;
+  if (!LittleFS.exists("/anow.ubx")) return;
+  orb_ = LittleFS.open("/anow.ubx", "r");
+  if (!orb_) return;
+  time_t t = (time_t)(assistEpoch_ + (millis() - assistAtMs_) / 1000);
+  struct tm u;
+  gmtime_r(&t, &u);
+  orbYear_ = (uint8_t)(u.tm_year - 100);
+  orbMon_ = (uint8_t)(u.tm_mon + 1);
+  orbDay_ = (uint8_t)u.tm_mday;
+  orbSent_ = orbSkipped_ = 0;
+  orbOn_ = true;
+  orbWanted_ = false;
+}
+
+void Gps::pumpOrbits() {
+  if (!orbOn_) return;
+  int sent = 0, looked = 0;
+  bool end = false;
+  while (sent < 4 && looked++ < 40) {
+    const uint32_t pos = orb_.position();
+    uint8_t m[6 + 128 + 2];
+    if (orb_.read(m, 6) != 6 || m[0] != 0xB5 || m[1] != 0x62) {  // the end (or something that is not UBX)
+      end = true;
+      break;
+    }
+    const uint16_t len = m[4] | (m[5] << 8);
+    if (len > 128 || orb_.read(m + 6, len + 2) != (int)len + 2) {
+      end = true;
+      break;
+    }
+    if (m[2] == 0x13 && m[3] == 0x20 && len >= 7 && !(m[10] == orbYear_ && m[11] == orbMon_ && m[12] == orbDay_)) {
+      ++orbSkipped_;  // an orbit for another day
+      continue;
+    }
+    if (ser_.availableForWrite() < len + 8) {
+      orb_.seek(pos);
+      return;
+    }
+    ser_.write(m, len + 8);
+    ++sent;
+    ++orbSent_;
+  }
+  if (end) {
+    orb_.close();
+    orbOn_ = false;
+    LOGI("GPS", "AssistNow: %u orbit messages sent to the receiver (%u for other days not sent)", (unsigned)orbSent_,
+         (unsigned)orbSkipped_);
+  }
 }
 
 // UBX-MGA-INI-TIME_UTC: the time from the phone, good to about a second.
@@ -202,6 +314,7 @@ void Gps::sendAssist() {
   p[18] = 2;  // accuracy 2 s (U2 at 18..19)
   sendUbx(0x13, 0x40, p, sizeof(p));
   LOGD("GPS", "phone time sent to the receiver");
+  startOrbits();
 }
 
 void Gps::sendConfig() {
@@ -276,8 +389,10 @@ void Gps::pollLink(uint32_t nowMs) {
   while (ser_.available()) {
     char c = ser_.read();
     gps_.encode(c);
+    ubxFeed((uint8_t)c);
     lastCharMs_ = nowMs;
   }
+  pumpOrbits();
   if (gps_.speed.isUpdated()) screenFix(nowMs);  // once per epoch: RMC carries position and speed
 
   if (locked_) {

@@ -1,6 +1,7 @@
 #pragma once
 #include <Arduino.h>
 #include <TinyGPSPlus.h>
+#include <FS.h>
 
 #include <initializer_list>
 
@@ -26,7 +27,11 @@ class Gps {
   // when the receiver is (re)configured, as it may not have been there when the phone connected.
   void assistTime(uint32_t utcEpoch);
   void assistPosition(double latDeg, double lonDeg);
-  bool assistRaw(const uint8_t* data, size_t len);  // AssistNow data from the u-blox service, already UBX frames
+  // AssistNow (src/comms/AssistNow.h): the receiver's unique ID and version, asked for and kept as hex of the whole UBX frames (for
+  // u-blox's registration), and the stored orbit data (/anow.ubx), given to the receiver once it has been given the time.
+  void requestIds();
+  bool ids(String& uniqHex, String& verHex) const;
+  void reloadOrbits() { orbWanted_ = true; if (assistEpoch_ && locked_) startOrbits(); }
 
 #if PV_TEST
   // Test build: forget that a GPS was ever seen and start the detection time again.
@@ -43,6 +48,25 @@ class Gps {
   void valset(std::initializer_list<KV> kvs);
   void sendUbx(uint8_t cls, uint8_t id, const uint8_t* payload, uint16_t len);
   void sendAssist();
+  void ubxFeed(uint8_t c);
+  void startOrbits();
+  void pumpOrbits();
+  static String hexOf(const uint8_t* p, uint16_t n);
+  // UBX frames of interest seen in the receiver's output (SEC-UNIQID, MON-VER)
+  struct {
+    uint8_t st = 0, cls = 0, id = 0, ckA = 0, ckB = 0;
+    uint16_t len = 0, pos = 0;
+    uint8_t buf[330];
+  } ubx_;
+  uint8_t uniq_[24] = {};
+  uint16_t uniqLen_ = 0;
+  uint8_t ver_[330] = {};
+  uint16_t verLen_ = 0;
+  // The orbit file being sent to the receiver, a few messages per pass; only today's MGA-ANO messages are sent.
+  File orb_;
+  bool orbOn_ = false, orbWanted_ = true;
+  uint8_t orbYear_ = 0, orbMon_ = 0, orbDay_ = 0;
+  uint32_t orbSent_ = 0, orbSkipped_ = 0;
   uint32_t assistEpoch_ = 0;     // phone time when it was given, 0 = none
   uint32_t assistAtMs_ = 0;      // millis() then
   void sendConfig();

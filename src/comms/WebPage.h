@@ -727,24 +727,11 @@ function render(){
         b.onclick=()=>act('start_here');
         r.appendChild(b);d.appendChild(r);
       }
-      if(f.k==='assistChipcode'){  // satellite data from u-blox, via this phone's internet (needs the browser to be allowed to read it)
+      if(f.k==='assistDays'){  // satellite orbit data from u-blox, through the relay, for the GPS
         const r=document.createElement('div');r.className='row';
-        const b=document.createElement('button');b.type='button';b.id='b-assist';b.textContent='Fetch AssistNow';
-        const m=document.createElement('span');m.className='mut';m.id='assist-msg';
-        b.onclick=async()=>{
-          m.textContent='Fetching...';
-          try{
-            const u='https://assistnow.services.u-blox.com/GetAssistNowData.ashx?chipcode='+encodeURIComponent(cfg.assistChipcode||'')+
-              '&gnss=gps&data=ulorb_l1&filteronpos&lat='+cfg.startLat+'&lon='+cfg.startLon+'&pacc=10000';
-            const rs=await fetch(u);
-            if(!rs.ok)throw new Error('u-blox said '+rs.status);
-            const buf=await rs.blob();
-            const fd=new FormData();fd.append('f',buf,'assist.ubx');
-            const up=await fetch('/api/assist',{method:'POST',body:fd});
-            m.textContent=up.ok?'Sent '+buf.size+' bytes to the GPS':'The vario refused it (no GPS?)';
-          }catch(e){
-            m.textContent='Failed: '+e.message+'. The phone needs internet (mobile data, not only the vario Wi-Fi), and u-blox may not allow browsers.';
-          }};
+        const b=document.createElement('button');b.type='button';b.id='b-assist';b.textContent='Get satellite data now';
+        const m=document.createElement('span');m.className='mut';m.id='assist-msg';m.textContent=assistLast;
+        b.onclick=()=>assistRun();
         r.appendChild(b);r.appendChild(m);d.appendChild(r);
       }
       if(f.k==='maintWifi'){
@@ -1060,6 +1047,51 @@ $('#updGo').onclick=updInstall;
 $('#updCheck').onclick=checkUpdate;$('#updClose').onclick=updCloseBtn;
 $('#updModal').onclick=e=>{if(e.target.id==='updModal')updClose()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape')updClose()});
+// AssistNow: u-blox does not let a page read its replies, so the page goes through the relay (tools/assistnow-relay). It registers
+// the GPS once (the relay passes the token and the receiver's IDs on and gives back the chipcode), then fetches the orbits for that
+// chipcode and hands the file to the vario, which gives it to the GPS once it has the time.
+let assistLast='',assistBusy=false;
+function assistSay(t){assistLast=t;const e=document.getElementById('assist-msg');if(e)e.textContent=t}
+async function assistRun(){
+  if(assistBusy)return;assistBusy=true;
+  try{
+    const relay=(cfg.assistRelay||'').trim().replace(/\/+$/,'');
+    if(!relay){assistSay('Enter the relay address first.');return}
+    let info=await fetch('/api/assist').then(r=>r.json());
+    if(info.flying){assistSay('Not in flight.');return}
+    if(!cfg.assistChipcode){
+      if(!cfg.assistToken){assistSay('Enter the AssistNow token first.');return}
+      for(let i=0;i<8&&!info.uniq;i++){assistSay('Asking the GPS for its ID...');await sleep(2000);info=await fetch('/api/assist').then(r=>r.json())}
+      if(!info.uniq){assistSay('The GPS did not give its ID (is it connected?).');return}
+      assistSay('Registering the GPS with u-blox...');
+      const rr=await fetch(relay+'/register',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token:cfg.assistToken,uniq:info.uniq,ver:info.ver})});
+      const j=await rr.json().catch(()=>({}));
+      if(!rr.ok||!j.chipcode)throw new Error(j.error||('u-blox said '+rr.status));
+      cfg.assistChipcode=j.chipcode;await saveSettings();render();
+    }
+    assistSay('Downloading orbit data...');
+    const rs=await fetch(relay+'/orbits?chipcode='+encodeURIComponent(cfg.assistChipcode)+'&days='+(cfg.assistDays||3));
+    if(!rs.ok){const j=await rs.json().catch(()=>({}));throw new Error(j.error||('u-blox said '+rs.status))}
+    const blob=await rs.blob();
+    if(blob.size<100)throw new Error('u-blox sent no orbit data');
+    if(blob.size>120000)throw new Error('the data is too large ('+Math.round(blob.size/1000)+' kB): fetch fewer days');
+    const fd=new FormData();fd.append('f',blob,'anow.ubx');
+    assistSay('Sending '+Math.round(blob.size/1000)+' kB to the vario...');
+    const up=await fetch('/api/assist?t='+Math.floor(Date.now()/1000),{method:'POST',body:fd});
+    if(!up.ok){const j=await up.json().catch(()=>({}));throw new Error(j.error||'the vario refused it')}
+    assistSay('Done: '+Math.round(blob.size/1000)+' kB of orbit data stored. The GPS gets it when this page has given it the time.');
+  }catch(e){assistSay('Failed: '+e.message)}
+  finally{assistBusy=false}
+}
+// On opening the page, when everything is set and the stored data is more than 5 days old (or there is none).
+async function assistAuto(){
+  try{
+    if(!cfg||!cfg.assistRelay||!cfg.assistChipcode)return;
+    const i=await fetch('/api/assist').then(r=>r.json());
+    if(i.flying||(i.at&&Date.now()/1000-i.at<5*86400))return;
+    assistRun();
+  }catch(e){}
+}
 async function act(a){
   if(a==='defaults'&&!confirm('Reset all settings to defaults?'))return;
   if(a==='reset_flight'&&!confirm('Forget the current flight? Use this if the vario thinks it is flying when it is not.'))return;
@@ -1575,6 +1607,7 @@ boot();
 layout();buildHelp();pollHeight();
 // The phone's clock to the vario: its GPS finds satellites faster when it knows the time.
 fetch('/api/time?t='+Math.floor(Date.now()/1000),{method:'POST'}).catch(()=>{});
+setTimeout(assistAuto,4000);
 // Full screen: hides the browser's address bar and the phone's own bars, much as an installed app would.
 // (Installing the page is not possible over plain HTTP; this works anywhere the browser supports it.)
 (function(){

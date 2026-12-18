@@ -21,7 +21,7 @@ Heights in the examples use the default unit (feet). You can switch to metres in
   - [Logs and system tab](#basic-system) · [Help tab](#basic-help)
 - [Part 2 - Advanced](#part-2---advanced)
   - [Tiles](#adv-tiles) · [Banner](#adv-banner) · [Buttons and actions](#adv-buttons) · [Guidance](#adv-guidance) · [Sounds](#adv-sounds)
-  - [Settings: Units and Audio](#adv-settings-units-and-audio) · [Takeoff and landing](#adv-settings-takeoff-and-landing) · [Glide](#adv-settings-glide) · [Landing zone](#adv-settings-landing-zone) · [Landing approach](#adv-settings-landing-approach) · [Areas](#adv-safe-area) · [Emergency](#adv-settings-emergency) · [Wind](#adv-settings-wind) · [Logging](#adv-settings-logging)
+  - [Settings: Units and Audio](#adv-settings-units-and-audio) · [Takeoff and landing](#adv-settings-takeoff-and-landing) · [Glide](#adv-settings-glide) · [Landing zone](#adv-settings-landing-zone) · [Landing approach](#adv-settings-landing-approach) · [Areas](#adv-safe-area) · [Emergency](#adv-settings-emergency) · [Wind](#adv-settings-wind) · [GPS start](#adv-settings-gps-start) · [Logging](#adv-settings-logging)
 
 Settings are changed on the Settings tab of the web page. A change is saved a moment after you make it. A setting marked **restart** takes effect after the vario is restarted: once you have changed one, a **Restart** button appears at the bottom of the Settings tab (it goes away after the restart, and also if you reload the page meanwhile).
 
@@ -837,6 +837,22 @@ The wind you enter when manual wind is on.
 Below this speed the Wind tile gives the figure only: no windsock and no direction, as there is nothing useful to look at in a calm.
 
 In your speed unit. Default: 0.4 km/h.
+
+<a id="adv-settings-gps-start"></a>
+## Settings: GPS start
+
+Help the GPS find its position sooner after power-up.
+
+### Start latitude / longitude
+Where you usually switch the vario on. It is told to the GPS as a rough starting position (about 10 km is enough, so a place to 0.1° will do). **Use current location** fills both from the vario's own GPS once it has a strong lock.
+
+### Satellite orbits (u-blox AssistNow)
+Gives the GPS the satellite orbits ahead of time, which shortens the first fix. It is free for one receiver. u-blox does not let a web page read its replies, so the page goes through a small relay you set up once (tools/assistnow-relay, a free Cloudflare Worker; its README has the steps).
+1. Create a free account on the Thingstream portal (portal.thingstream.io), then Services, ZTP, Device Profiles, Create Profile: type AssistNow, chip OTHER, profile type Evaluation. Copy its token.
+2. Enter the relay's address and the token in the settings here, and press **Get satellite data now** (phone connected to the vario, with internet). The page registers the GPS and fills in the **chipcode**, then fetches **Days of satellite orbits** (default 3) and stores them in the vario.
+3. From then on the page fetches new orbits by itself when it opens, if the stored ones are more than 5 days old.
+
+At power-up the GPS is given the orbits as soon as the page has given it the time, so open the page before you take off. Nothing is fetched in flight.
 
 <a id="adv-settings-logging"></a>
 ## Settings: Logging

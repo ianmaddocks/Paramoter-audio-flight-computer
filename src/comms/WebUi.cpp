@@ -7,6 +7,7 @@
 #include <DNSServer.h>
 #include <ESPmDNS.h>
 #include <LittleFS.h>
+#include <Preferences.h>
 #include <Update.h>
 #include <WebServer.h>
 #include <WiFi.h>
@@ -1035,24 +1036,97 @@ void handleVoiceDone() {
   restartAtMs = millis() + 1000;
 }
 
-// AssistNow data the page fetched from u-blox for the GPS (the vario has no internet itself): the body goes to the receiver as it is.
-// POST /api/assist, multipart file. A few kB at most; the port is slow, so it is sent in one go only while small.
+// AssistNow orbit data for the GPS (Gps::startOrbits). The vario has no internet and no room for a secure connection, so the page
+// fetches it (through the relay in tools/assistnow-relay) and posts it here: GET /api/assist gives the receiver's IDs and the state
+// of the stored file, POST /api/assist?t=<UTC seconds> (multipart file) stores a new one.
+constexpr uint32_t kAssistMax = 120000;
+File assistFile;
+String assistError;
 bool assistOk = false;
+
+void assistFail(const char* msg) {
+  if (assistError.isEmpty()) assistError = msg;
+  if (assistFile) assistFile.close();
+  LittleFS.remove("/anow.tmp");
+}
+
 void handleAssistUpload() {
+  esp_task_wdt_reset();
   HTTPUpload& up = server.upload();
-  if (up.status == UPLOAD_FILE_START) assistOk = false;
-  else if (up.status == UPLOAD_FILE_WRITE) {
-    if (up.totalSize <= 16384) assistOk = app.gps.assistRaw(up.buf, up.currentSize) || assistOk;
+  if (up.status == UPLOAD_FILE_START) {
+    assistError = "";
+    assistOk = false;
+    LittleFS.remove("/anow.tmp");
+    if (app.nav.flying) assistFail("not in flight");
+    else if (LittleFS.totalBytes() - LittleFS.usedBytes() < kAssistMax + 60000) assistFail("not enough space in the vario");
+    else {
+      assistFile = LittleFS.open("/anow.tmp", "w");
+      if (!assistFile) assistFail("cannot write the storage");
+    }
+  } else if (up.status == UPLOAD_FILE_WRITE) {
+    if (assistError.isEmpty()) {
+      if (up.totalSize > kAssistMax) assistFail("the data is too large");
+      else if (assistFile.write(up.buf, up.currentSize) != up.currentSize) assistFail("storage full");
+    }
+  } else if (up.status == UPLOAD_FILE_END) {
+    if (assistError.isEmpty()) {
+      assistFile.close();
+      File r = LittleFS.open("/anow.tmp", "r");
+      uint8_t head[2] = {0, 0};
+      const bool ubx = r && r.read(head, 2) == 2 && head[0] == 0xB5 && head[1] == 0x62;
+      if (r) r.close();
+      if (!ubx) assistFail("that is not orbit data");
+      else {
+        LittleFS.remove("/anow.ubx");
+        if (LittleFS.rename("/anow.tmp", "/anow.ubx")) assistOk = true;
+        else assistFail("cannot put the data in place");
+      }
+    }
+  } else if (up.status == UPLOAD_FILE_ABORTED) {
+    assistFail("upload aborted");
   }
 }
+
 void handleAssistDone() {
-  if (!assistOk) {
-    sendError(409, "no GPS to send it to");
+  const bool ok = assistOk && assistError.isEmpty();
+  assistOk = false;
+  if (!ok) {
+    sendError(500, assistError.isEmpty() ? "no file received" : assistError.c_str());
+    assistError = "";
     return;
   }
-  assistOk = false;
+  Preferences p;
+  if (p.begin("anow", false)) {
+    p.putUInt("at", (uint32_t)atoll(server.arg("t").c_str()));
+    p.end();
+  }
+  app.gps.reloadOrbits();
+  LOGI("GPS", "AssistNow orbit data stored");
   JsonDocument doc;
   doc["ok"] = true;
+  sendJson(doc);
+}
+
+void handleAssistInfo() {
+  String u, v;
+  const bool have = app.gps.ids(u, v);
+  if (!have) app.gps.requestIds();  // the answer is there on the next call
+  JsonDocument doc;
+  if (have) {
+    doc["uniq"] = u;
+    doc["ver"] = v;
+  }
+  Preferences p;
+  uint32_t at = 0;
+  if (p.begin("anow", true)) {
+    at = p.getUInt("at", 0);
+    p.end();
+  }
+  File f = LittleFS.open("/anow.ubx", "r");
+  doc["bytes"] = f ? (uint32_t)f.size() : 0u;
+  if (f) f.close();
+  doc["at"] = at;  // when the page stored it (the phone's UTC seconds), 0 = never
+  doc["flying"] = app.nav.flying;
   sendJson(doc);
 }
 
@@ -1207,6 +1281,7 @@ void begin() {
   route("/api/log", HTTP_DELETE, handleLogDelete);
   server.on("/api/ota", HTTP_POST, handleOtaDone, handleOtaUpload);
   server.on("/api/voicepack", HTTP_POST, handleVoiceDone, handleVoiceUpload);
+  server.on("/api/assist", HTTP_GET, handleAssistInfo);
   server.on("/api/assist", HTTP_POST, handleAssistDone, handleAssistUpload);
   server.addHandler(new RedirectToUi());
   server.collectHeaders(kOtaHeaders, 1);
