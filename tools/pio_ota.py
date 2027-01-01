@@ -51,6 +51,12 @@ def write_version_header():
 
 write_version_header()
 
+# The web page is a LittleFS asset, not part of the firmware binary. Generate it before
+# PlatformIO builds the filesystem image (and on ordinary firmware builds so upload_web.py
+# always has the current page ready).
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from make_web import build as build_web_page
+build_web_page(env)
 
 
 AP_ADDRESS = "192.168.4.1"  # the vario's own access point
