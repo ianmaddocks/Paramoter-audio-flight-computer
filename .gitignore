@@ -16,3 +16,6 @@ results/hil_parts/
 results/ui/
 results/*.log
 results/*.csv
+
+# Generated from src/comms/WebPage.h by tools/make_web.py for the LittleFS image
+data/index.html

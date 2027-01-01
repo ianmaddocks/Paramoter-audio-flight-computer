@@ -234,6 +234,12 @@ bool remove(const String& id) {
 
 bool makeRoom(size_t minFree, const String& currentId, const String& activePiece) {
   if (freeBytes() >= minFree) return true;
+  // The web page is disposable: remove it before thinning or deleting any flight log.
+  // It can be reinstalled with tools/upload_web.py, without formatting LittleFS.
+  if (LittleFS.exists("/index.html") && LittleFS.remove("/index.html")) {
+    LOGI("IGC", "Removed web page to preserve flight logs (%u kB free)", (unsigned)(freeBytes() / 1024));
+    if (freeBytes() >= minFree) return true;
+  }
   std::vector<Flight> all;
   list(all);
   // 1. earlier days

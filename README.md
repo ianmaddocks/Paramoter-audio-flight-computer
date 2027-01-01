@@ -64,11 +64,15 @@ The pin assignments are in [src/Pins.h](src/Pins.h).
 1. Install [VS Code](https://code.visualstudio.com/) with the PlatformIO extension, and clone this repository.
 2. **Keep the vario's Wi-Fi password private**: new firmware needs no password, so anyone on the vario's Wi-Fi can send it.
 3. **First install, over the USB cable:** `pio run -e release_usb -t upload`, for a vario with or without a
-   GPS module. Then install the voice clips (the one file `data/voice.pak`): `pio run -e release_usb -t uploadfs`.
+   GPS module. Then install the voice clips and web page: `pio run -e release_usb -t uploadfs`.
+   This first filesystem upload replaces the whole LittleFS image (including any existing flight logs).
 4. **Join the vario's Wi-Fi** (named `ParaVario-` followed by four characters unique to your unit; the
    default password is `paramotor`) and the page opens on your phone, or go to `http://192.168.4.1`.
-5. **Later updates go over Wi-Fi**: `pio run -e release -t upload`, from a PC joined to
+5. **Later firmware updates go over Wi-Fi**: `pio run -e release -t upload`, from a PC joined to
    the vario's network, or on your home network once you have set the *Server network* in settings.
+   To update just the web page, run `pio run -e release` then `python tools/upload_web.py`.
+   This replaces only `/index.html`; it does not erase flight logs, voice clips or AssistNow data.
+   The logger removes the web page first if it needs storage for a flight log; reinstall it with the same command.
 
 To change what the voice says, see `tools/vocab.txt` and `tools/make_voice.py`. The full set of build,
 update and maintenance steps is in the user guides.
