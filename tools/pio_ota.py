@@ -56,7 +56,7 @@ write_version_header()
 # always has the current page ready).
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from make_web import build as build_web_page
-build_web_page(env)
+build_web_page(projenv)
 
 
 AP_ADDRESS = "192.168.4.1"  # the vario's own access point
