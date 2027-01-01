@@ -61,6 +61,9 @@ All distances are metres, speeds m/s and angles degrees, whatever units the pilo
 | `POST /api/action?do=<action>` | One of the actions below. Reply `{"ok":true}`. |
 | `DELETE /api/log?name=<name>.igc` | Deletes one flight log. |
 | `POST /api/ota` | Firmware update: multipart form with the image, no password. `?target=fs` updates the file system image instead; `?md5=<hex>` checks it. The vario restarts when it succeeds; 500 with the reason when the image is refused. |
+| `POST /api/web?size=<bytes>` | Replaces only the web page: multipart form with `index.html` as the file. Ground only; the complete page is staged and checked before replacing `/index.html`. Flight logs and other LittleFS files are left alone. |
+
+The web page can be updated independently with `python tools/upload_web.py` after `pio run -e release` has generated `data/index.html`. This is the preferred way to update the UI: a whole filesystem image upload (`/api/ota?target=fs`) replaces LittleFS and erases flight logs and other files.
 
 Actions (`do=`):
 
