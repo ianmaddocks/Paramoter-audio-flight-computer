@@ -34,7 +34,6 @@
 #include "comms/AppIcon.h"
 #include "comms/NetTrail.h"
 #include "logging/LogStore.h"
-#include "comms/WebPage.h"
 #include "nav/Geo.h"
 #include "sensors/Mic.h"
 #include "test/Sim.h"
@@ -966,6 +965,89 @@ void handleOtaDone() {
   restartAtMs = millis() + 1000;
 }
 
+// The web page is updated on its own endpoint: unlike a LittleFS image upload, this replaces only
+// /index.html and leaves flight logs, voice.pak, settings and AssistNow data untouched.
+constexpr char kWebPath[] = "/index.html";
+constexpr char kWebTmp[] = "/index.new";
+constexpr char kWebOld[] = "/index.old";
+constexpr size_t kWebMaxBytes = 160000;
+File webFile;
+String webError;
+bool webOk = false;
+uint32_t webWant = 0;
+
+void webFail(const char* msg) {
+  if (webError.isEmpty()) webError = msg;
+  if (webFile) webFile.close();
+  LittleFS.remove(kWebTmp);
+}
+
+void handleWebUpload() {
+  esp_task_wdt_reset();
+  HTTPUpload& up = server.upload();
+  if (up.status == UPLOAD_FILE_START) {
+    appLoopWatchdog(true);
+    webError = "";
+    webOk = false;
+    webWant = server.arg("size").toInt();
+    LittleFS.remove(kWebTmp);
+    if (app.nav.flying) webFail("not in flight");
+    else if (!webWant || webWant > kWebMaxBytes) webFail("invalid web page size");
+    else if (LittleFS.totalBytes() - LittleFS.usedBytes() < webWant + 8192) webFail("not enough storage beside the existing page");
+    else {
+      webFile = LittleFS.open(kWebTmp, "w");
+      if (!webFile) webFail("cannot write the storage");
+    }
+  } else if (up.status == UPLOAD_FILE_WRITE) {
+    if (webError.isEmpty() && webFile.write(up.buf, up.currentSize) != up.currentSize) webFail("storage full");
+  } else if (up.status == UPLOAD_FILE_END) {
+    appLoopWatchdog(false);
+    if (webError.isEmpty()) {
+      webFile.close();
+      File check = LittleFS.open(kWebTmp, "r");
+      char head[15] = {};
+      char tail[7] = {};
+      const bool valid = check && check.size() == webWant && check.size() >= sizeof(head) + sizeof(tail) &&
+                         check.read((uint8_t*)head, sizeof(head)) == sizeof(head) &&
+                         check.seek(check.size() - sizeof(tail)) &&
+                         check.read((uint8_t*)tail, sizeof(tail)) == sizeof(tail) &&
+                         memcmp(head, "<!doctype html>", sizeof(head)) == 0 &&
+                         memcmp(tail, "</html>", sizeof(tail)) == 0;
+      if (check) check.close();
+      if (!valid) webFail("the uploaded file is not a complete ParaVario web page");
+      else {
+        LittleFS.remove(kWebOld);
+        const bool hadOld = LittleFS.exists(kWebPath);
+        if (hadOld && !LittleFS.rename(kWebPath, kWebOld)) webFail("cannot stage the existing web page");
+        else if (!LittleFS.rename(kWebTmp, kWebPath)) {
+          if (hadOld) LittleFS.rename(kWebOld, kWebPath);
+          webFail("cannot install the new web page");
+        } else {
+          LittleFS.remove(kWebOld);
+          webOk = true;
+          LOGI("WEB", "Web page installed, %u bytes", (unsigned)up.totalSize);
+        }
+      }
+    }
+  } else if (up.status == UPLOAD_FILE_ABORTED) {
+    appLoopWatchdog(false);
+    webFail("upload aborted");
+  }
+}
+
+void handleWebDone() {
+  const bool ok = webOk && webError.isEmpty();
+  webOk = false;
+  if (!ok) {
+    sendError(500, webError.isEmpty() ? "no web page received" : webError.c_str());
+    webError = "";
+    return;
+  }
+  JsonDocument doc;
+  doc["ok"] = true;
+  sendJson(doc);
+}
+
 // The voice pack (multipart POST to /api/voicepack, ?size= its length): written beside the old one, checked, then put in its place.
 // Only this one file changes: flight logs and settings stay. The vario restarts afterwards to read the new index.
 constexpr char kVoicePath[] = "/voice.pak";
@@ -1144,7 +1226,21 @@ void handleTime() {
   sendJson(doc);
 }
 
-void handleRoot() { server.send_P(200, "text/html", kIndexHtml); }
+void handleRoot() {
+  File page = LittleFS.open("/index.html", "r");
+  if (!page) {
+    server.sendHeader("Cache-Control", "no-store");
+    server.send(503, "text/html",
+                "<!doctype html><meta name=viewport content='width=device-width,initial-scale=1'>"
+                "<title>ParaVario</title><h2>ParaVario web page is not installed</h2>"
+                "<p>Connect this vario to your computer and run "
+                "<code>python tools/upload_web.py</code> to install the web page.</p>");
+    return;
+  }
+  server.sendHeader("Cache-Control", "no-cache");
+  server.streamFile(page, "text/html");
+  page.close();
+}
 
 // Web app manifest: asks an installed / home-screen copy of the page to stay in portrait.
 void handleManifest() {
@@ -1280,6 +1376,7 @@ void begin() {
   route("/api/nettrail", HTTP_GET, handleNetTrail);
   route("/api/log", HTTP_DELETE, handleLogDelete);
   server.on("/api/ota", HTTP_POST, handleOtaDone, handleOtaUpload);
+  server.on("/api/web", HTTP_POST, handleWebDone, handleWebUpload);
   server.on("/api/voicepack", HTTP_POST, handleVoiceDone, handleVoiceUpload);
   server.on("/api/assist", HTTP_GET, handleAssistInfo);
   server.on("/api/assist", HTTP_POST, handleAssistDone, handleAssistUpload);
