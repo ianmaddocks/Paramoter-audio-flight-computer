@@ -999,7 +999,10 @@ void handleWebUpload() {
       if (!webFile) webFail("cannot write the storage");
     }
   } else if (up.status == UPLOAD_FILE_WRITE) {
-    if (webError.isEmpty() && webFile.write(up.buf, up.currentSize) != up.currentSize) webFail("storage full");
+    if (webError.isEmpty()) {
+      if (up.totalSize > webWant || up.totalSize > kWebMaxBytes) webFail("uploaded file is larger than declared");
+      else if (webFile.write(up.buf, up.currentSize) != up.currentSize) webFail("storage full");
+    }
   } else if (up.status == UPLOAD_FILE_END) {
     appLoopWatchdog(false);
     if (webError.isEmpty()) {
