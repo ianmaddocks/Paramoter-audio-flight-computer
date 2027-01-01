@@ -20,7 +20,9 @@ def _defines(env):
         if isinstance(item, (tuple, list)) and len(item) == 2:
             result[str(item[0])] = str(item[1]).strip('"')
         elif isinstance(item, str):
-            result[item] = "1"
+            item = item.removeprefix("-D")
+            name, sep, value = item.partition("=")
+            result[name] = value if sep else "1"
     return result
 
 
