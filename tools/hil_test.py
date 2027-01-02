@@ -5015,6 +5015,38 @@ def t_ui_system(v, a):
     return "5 tabs switch, debug log live/pause/clear, version and system line"
 
 
+def t_web_upload(v, a):
+    """POST /api/web replaces only the page: bad uploads leave the installed one alone, a good one is served byte for byte."""
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data", "index.html")
+    if not os.path.isfile(path):
+        raise Fail("data/index.html is missing: build the firmware first")
+    with open(path, "rb") as f:
+        page = f.read()
+
+    def post(data, size):
+        boundary = "hilweb"
+        body = (f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="index.html"\r\n'
+                "Content-Type: text/html\r\n\r\n").encode() + data + f"\r\n--{boundary}--\r\n".encode()
+        req = urllib.request.Request(f"{v.base}/api/web?size={size}", data=body, method="POST",
+                                     headers={"Content-Type": f"multipart/form-data; boundary={boundary}", "X-HIL": "1"})
+        try:
+            with urllib.request.urlopen(req, timeout=60) as r:
+                return r.status
+        except urllib.error.HTTPError as e:
+            return e.code
+
+    if post(page, len(page)) != 200:
+        raise Fail("installing the page was refused")
+    for what, data, size in (("not a web page", b"x" * 200, 200), ("a cut-off page", page[:1000], 1000),
+                             ("a wrong size", page, len(page) + 1), ("an oversized page", page, 200000)):
+        if post(data, size) == 200:
+            raise Fail(f"{what} was accepted")
+    code, served = v._open("/", timeout=30)
+    if code != 200 or served != page:
+        raise Fail(f"the installed page changed (status {code}, {len(served)} of {len(page)} bytes)")
+    return "page installed; 4 bad uploads refused and the page left as it was"
+
+
 def t_ota_guard(v, a):
     """A firmware upload needs no password; an image that is not firmware is refused and nothing is written."""
     boundary = "paravariotest"
@@ -5455,6 +5487,7 @@ TESTS = [
     ("ui_flight", t_ui_flight), ("ui_pilot", t_ui_pilot), ("ui_layout", t_ui_layout), ("ui_actions", t_ui_actions), ("ui_guidance", t_ui_guidance),
     ("ui_settings", t_ui_settings), ("ui_spectrum", t_ui_spectrum), ("spectrum_setting", t_spectrum_setting), ("ui_system", t_ui_system), ("ui_help", t_ui_help),
     ("ota_guard", t_ota_guard), ("memory", t_memory),
+    ("web_upload", t_web_upload),
     ("areas_logic", t_areas_logic), ("areas_api", t_areas_api), ("areas_safe_flight", t_areas_safe_flight),
     ("areas_restricted_flight", t_areas_restricted_flight), ("areas_fast_wind", t_areas_fast_wind),
     ("ui_map_follow", t_ui_map_follow),
@@ -5474,7 +5507,7 @@ PARTS = {
     3: ["flight_logic", "audio_logic", "rpmtrack_logic", "baro_logic", "areas_logic", "resume_flight", "memory_events",
         "circuit_left_wind", "baro_only", "flight", "alerts_flight", "variant_no_gps", "fault_battery", "guidance", "gps_states", "battery",
         "battery_learner", "speech", "volume_ramp", "variant_no_mic", "gps_detect", "button_actions", "ui_settings", "ui_spectrum",
-        "spectrum_setting", "ui_system", "ui_help", "ota_guard", "memory"],
+        "spectrum_setting", "ui_system", "ui_help", "ota_guard", "web_upload", "memory"],
 }
 # The unit suites in each part (the same split as PV_UNIT_PART in src/test/UnitTest.cpp); None = a build with all of them.
 PART_SUITES = {1: ("geo", "circuit", "status", "rpm", "moving", "height", "resume"), 2: ("wind", "battery", "alerts", "memguard", "button"),

@@ -118,10 +118,11 @@ The Battery tile shows the time left and the percentage (for example `~2h 30m`, 
 
 ## Maintenance
 
-- **First install (USB cable):** from the project folder, `pio run -e release_usb -t upload`.
+- **First install (USB cable):** from the project folder, `pio run -e release_usb -t upload`, then `pio run -e release_usb -t uploadfs` (voice clips and web page).
 - **Updates over Wi-Fi from the computer:** join the vario's Wi-Fi (or, if you have switched on the *maintenance server connection*, just power the vario on near your computer), then `pio run -e release -t upload`. The vario restarts when it is done.
+- **Web page:** it is a file on the vario (`/index.html`), not part of the firmware: after a firmware update from the computer, `python tools/upload_web.py` installs the matching page without touching flight logs. *Check for updates* on the phone installs only the firmware. If the vario runs short of space it removes the page to keep flight logs; reinstall it the same way. (First build with `pio run -e release`, which makes `data/index.html`.)
 - **One program for every vario.** The same `firmware.bin` goes on a vario with and without a GPS module.
-- **Voice clips:** edit `tools/vocab.txt`, run `python tools/make_voice.py` (it writes the one file `data/voice.pak` holding every clip), then `pio run -e release -t uploadfs`. This erases stored flight logs. Settings are kept.
+- **Voice clips:** edit `tools/vocab.txt`, run `python tools/make_voice.py` (it writes the one file `data/voice.pak` holding every clip), then `pio run -e release -t uploadfs` (which also installs the web page). This erases stored flight logs. Settings are kept.
 - **Factory defaults:** web page, Logs & system tab, *Factory defaults*.
 
 ## Troubleshooting

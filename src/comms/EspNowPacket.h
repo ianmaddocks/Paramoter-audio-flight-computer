@@ -1,5 +1,6 @@
 #pragma once
 #include <math.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <string.h>
 
@@ -42,4 +43,66 @@ inline void seal(uint8_t p[kSize]) { put16(p + 26, crc16(p, 26)); }
 inline bool valid(const uint8_t* p, size_t n) {
   return n == kSize && p[0] == kVersion && get16(p + 26) == crc16(p, 26);
 }
+
+// The frame's contents in SI units.
+struct Telemetry {
+  uint8_t seq = 0;
+  bool gpsFix = false, baroOk = false, flying = false, speedOk = false;
+  int batteryPct = 0;
+  double lat = 0, lon = 0, mslM = 0;
+  float aglM = 0, varioMs = 0, speedMs = 0, trackDeg = 0;
+  uint8_t sats = 0;
+};
+
+inline void encode(const Telemetry& t, uint8_t p[kSize]) {
+  memset(p, 0, kSize);
+  p[0] = kVersion;
+  p[1] = t.seq;
+  p[2] = (uint8_t)((t.gpsFix ? GpsFix : 0) | (t.baroOk ? BaroOk : 0) | (t.flying ? Flying : 0) | (t.speedOk ? SpeedOk : 0));
+  p[3] = (uint8_t)(t.batteryPct < 0 ? 0 : t.batteryPct > 100 ? 100 : t.batteryPct);
+  put32(p + 4, (uint32_t)signed32(t.gpsFix ? t.lat : 0.0, 1e7));  // no position without a fix
+  put32(p + 8, (uint32_t)signed32(t.gpsFix ? t.lon : 0.0, 1e7));
+  put32(p + 12, (uint32_t)signed32(t.mslM, 10.0));
+  put16(p + 16, (uint16_t)signed16(t.aglM, 10.0f));
+  put16(p + 18, (uint16_t)signed16(t.varioMs, 100.0f));
+  const long speedCm = t.speedMs > 0 ? lroundf(t.speedMs * 100.0f) : 0;  // (false for NaN too)
+  put16(p + 20, (uint16_t)(speedCm > 65535 ? 65535 : speedCm));
+  const long track = t.trackDeg >= 0 ? lroundf(t.trackDeg) % 360 : 0;  // 359.6 is north, not 359
+  put16(p + 22, (uint16_t)track);
+  p[24] = t.sats;
+  seal(p);
+}
+
+// The caller checks the frame with valid() first.
+inline Telemetry decode(const uint8_t p[kSize]) {
+  Telemetry t;
+  t.seq = p[1];
+  t.gpsFix = p[2] & GpsFix;
+  t.baroOk = p[2] & BaroOk;
+  t.flying = p[2] & Flying;
+  t.speedOk = p[2] & SpeedOk;
+  t.batteryPct = p[3];
+  t.lat = (int32_t)get32(p + 4) / 1e7;
+  t.lon = (int32_t)get32(p + 8) / 1e7;
+  t.mslM = (int32_t)get32(p + 12) / 10.0;
+  t.aglM = (int16_t)get16(p + 16) / 10.0f;
+  t.varioMs = (int16_t)get16(p + 18) / 100.0f;
+  t.speedMs = get16(p + 20) / 100.0f;
+  t.trackDeg = get16(p + 22);
+  t.sats = p[24];
+  return t;
+}
+
+// Frames missed, from the gaps in the sequence numbers. Must see every received frame. A repeated
+// number is not a loss; a gap of 256 frames or more (51 s at 5 Hz) is under-counted.
+struct LossCounter {
+  uint32_t lost = 0;
+  uint8_t last = 0;
+  bool have = false;
+  void add(uint8_t seq) {
+    if (have && seq != last) lost += (uint8_t)(seq - last - 1);
+    last = seq;
+    have = true;
+  }
+};
 }  // namespace espnowpacket

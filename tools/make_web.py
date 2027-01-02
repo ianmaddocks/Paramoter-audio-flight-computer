@@ -18,12 +18,12 @@ def _defines(env):
     result = {}
     for item in env.get("CPPDEFINES", []) or []:
         if isinstance(item, (tuple, list)) and len(item) == 2:
-            result[str(item[0])] = str(item[1]).strip('"')
+            result[str(item[0])] = str(item[1]).strip('\\"')
         elif isinstance(item, str):
             if item.startswith("-D"):
                 item = item[2:]
             name, sep, value = item.partition("=")
-            result[name] = value if sep else "1"
+            result[name] = value.strip('\\"') if sep else "1"
     return result
 
 
@@ -66,7 +66,9 @@ def build(env=None):
     with open(SOURCE, encoding="utf-8") as f:
         source = f.read()
     defines = _defines(env)
-    enabled = defines.get("PV_HAS_SPECTRUM", "1") not in ("0", "false", "False")
+    off = ("0", "false", "False")
+    # As in src/Hardware.h: the spectrum is made from the microphone, so no microphone means no spectrum.
+    enabled = defines.get("PV_HAS_SPECTRUM", "1") not in off and defines.get("PV_HAS_MIC", "1") not in off
     source = _select_spectrum_blocks(source, enabled)
 
     start = source.find('R"HTML(')

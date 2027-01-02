@@ -120,6 +120,13 @@ def main():
         st = wait_for_vario(a.host, True)
         time.sleep(15)  # let the Wi-Fi and the web server settle before the first test
         print(f"    running {st['version']} (built {st['stamp']})", flush=True)
+        # The page is a file on the vario, not part of the firmware: install the one this build made.
+        web = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "upload_web.py"), "--host", a.host], cwd=ROOT,
+                             capture_output=True, text=True)
+        if web.returncode != 0:
+            print(web.stdout[-800:], web.stderr[-800:])
+            summary.append((part, "web page upload failed", None))
+            continue
         log = os.path.join(a.out, f"part{part}.log")
         with open(log, "w", encoding="utf-8") as f:
             p = subprocess.run([sys.executable, os.path.join(ROOT, "tools", "hil_test.py"), "--host", a.host, "--part", str(part),
@@ -139,6 +146,8 @@ def main():
         print("uploaded" if up.returncode == 0 else up.stdout[-1000:])
         if up.returncode == 0:
             st = wait_for_vario(a.host, False)
+            if subprocess.run([sys.executable, os.path.join(ROOT, "tools", "upload_web.py"), "--host", a.host], cwd=ROOT).returncode:
+                print("the web page was not installed: run python tools/upload_web.py")
             print(f"running {st['version']} (built {st['stamp']})")
     try:
         n = delete_all_logs(a.host)
