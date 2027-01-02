@@ -33,7 +33,7 @@ void setup() {
   WiFi.disconnect();
   esp_err_t e = esp_wifi_set_channel(PV_ESPNOW_CHANNEL, WIFI_SECOND_CHAN_NONE);
   if (e != ESP_OK) Serial.printf("set channel failed: %d\\n", (int)e);
-  e = esp_wifi_set_protocol(WIFI_IF_STA, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_LR);
+  e = esp_wifi_set_protocol(WIFI_IF_STA, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N | WIFI_PROTOCOL_LR);
   if (e != ESP_OK) Serial.printf("enable LR failed: %d\\n", (int)e);
   e = esp_now_init();
   if (e != ESP_OK) { Serial.printf("ESP-NOW init failed: %d\\n", (int)e); return; }
