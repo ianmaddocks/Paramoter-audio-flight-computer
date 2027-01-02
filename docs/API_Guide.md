@@ -63,7 +63,7 @@ All distances are metres, speeds m/s and angles degrees, whatever units the pilo
 | `POST /api/ota` | Firmware update: multipart form with the image, no password. `?target=fs` updates the file system image instead; `?md5=<hex>` checks it. The vario restarts when it succeeds; 500 with the reason when the image is refused. |
 | `POST /api/web?size=<bytes>` | Replaces only the web page: multipart form with `index.html` as the file. Ground only; the complete page is staged and checked before replacing `/index.html`. Flight logs and other LittleFS files are left alone. |
 
-The web page can be updated independently with `python tools/upload_web.py` after `pio run -e release` has generated `data/index.html`. This is the preferred way to update the UI: a whole filesystem image upload (`/api/ota?target=fs`) replaces LittleFS and erases flight logs and other files.
+The web page can be updated independently with `python tools/upload_web.py` after `pio run -e release` has generated `data/index.html`. This is the preferred way to update the UI: a whole filesystem image upload (`/api/ota?target=fs`) replaces LittleFS and erases flight logs and other files. The page response is revalidated on normal loads, with `stale-if-error=86400` as a best-effort browser-cache fallback if `/index.html` has been removed to make room for a flight log. An already-open page does not need the file to keep running: its HTML, CSS and JavaScript are already in the browser, and its live requests use the separate `/api/*` routes. Browser cache eviction and reload behaviour vary, so keep the page open during flight and reinstall it on the ground if a fresh load is needed.
 
 Actions (`do=`):
 
