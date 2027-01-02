@@ -39,7 +39,7 @@ void onReceive(const esp_now_recv_info_t*, const uint8_t* data, int len) {
 
 void handleTelemetry() {
   uint8_t p[espnowpacket::kSize] = {};
-  uint32_t rx = 0, invalid = 0, age = UINT32_MAX;
+  uint32_t rx = 0, invalid = 0, age = UINT32_MAX;\n  bool newFrame = false;
   portENTER_CRITICAL(&frameMux);
   memcpy(p, latestFrame, sizeof(p));
   rx = received;
