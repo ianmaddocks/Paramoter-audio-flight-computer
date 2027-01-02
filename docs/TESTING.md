@@ -12,7 +12,7 @@ environments `test_1`, `test_2` and `test_3`, each with a third of the unit suit
 exactly one part (`PARTS` in `tools/hil_test.py`; `python tools/hil_test.py --list --part 2` lists one), and the three runs together are one
 full run (about 40 minutes each).
 
-1. The whole run, one part after the other (it builds and uploads each part, waits for the vario, runs the tests, keeps the logs in a
+1. The whole run, one part after the other (it builds and uploads each part and its web page, waits for the vario, runs the tests, keeps the logs in a
    temporary folder):
 
    ```
@@ -23,6 +23,7 @@ full run (about 40 minutes each).
 
    ```
    pio run -e test_2 -t upload
+   python tools/upload_web.py
    python tools/hil_test.py --part 2
    ```
 
@@ -156,6 +157,7 @@ A failure prints the vario's state, the simulator state and the last log lines.
 | `ui_spectrum` | spectrum graph, tone marker, pause (skipped on a build made with `-DPV_HAS_SPECTRUM=0`) |
 | `ui_help` | Help tab and the Help links on the settings groups: the right guide for the hardware, links that stay in the docs folder and point at sections that exist |
 | `ui_system` | tabs, logging viewer, firmware box, version line |
+| `web_upload` | `POST /api/web`: the built page installs and is served byte for byte; something that is not a page, a cut-off page, a wrong size and an oversized one are refused and the installed page is left alone |
 | `ota_guard` | a firmware upload needs no password; an image that is not firmware is refused (HTTP 500) and the vario keeps running |
 | `memory` | free memory not run down, and never dangerously low |
 
@@ -173,6 +175,16 @@ docs/TEST_FINDINGS.md.
 ## Safe area geometry (PC test)
 
 The polygon geometry for the safe areas (`src/flight/SafeAreaGeo.h`: inside test, distance to the edge, where a track leaves the area, the turn that keeps you inside) is plain C++ and has a PC test, `test/host/safearea_geo_test.cpp`. Build and run it with any C++17 compiler, for example `g++ -std=c++17 -I src/flight test/host/safearea_geo_test.cpp -o safearea_geo_test`. The speech and the web page are not covered by it.
+
+## Other PC tests
+
+GitHub runs these, and builds the vario and the receiver firmware, on every pull request:
+
+- `g++ -std=c++17 -I src/comms test/host/espnow_packet_test.cpp -o espnow_packet_test`: the ESP-NOW frame (layout, CRC, limits, round trip) and the lost-frame count.
+- `g++ -std=c++17 -I src/comms test/host/watch_packet_test.cpp -o watch_packet_test`: the Bluetooth watch frame.
+- `python test/host/make_web_test.py`: the web page built from `src/comms/WebPage.h` (complete, small enough to upload, spectrum left out when it should be).
+
+The radio link itself is only tested on the bench: a vario and a receiver, checking the dashboard, the serial counters and the range.
 
 ## Adding a test
 

@@ -72,7 +72,9 @@ The pin assignments are in [src/Pins.h](src/Pins.h).
    the vario's network, or on your home network once you have set the *Server network* in settings.
    To update just the web page, run `pio run -e release` then `python tools/upload_web.py`.
    This replaces only `/index.html`; it does not erase flight logs, voice clips or AssistNow data.
-   The logger removes the web page first if it needs storage for a flight log; reinstall it with the same command. An already-open phone page continues to run because its code is loaded in the browser and its live data comes from separate API routes. The server also advertises a stale-cache fallback for reloads after the page is removed, but browser cache eviction is not guaranteed: keep the page open while flying.
+   The logger removes the web page first if it needs storage for a flight log; reinstall it with the same command. A phone page that is already open keeps working, because its code is in the browser and its live data comes from separate API routes, but a reload shows "web page is not installed": keep the page open while flying.
+   **A firmware update installs only the firmware.** That includes *Check for updates* on the phone: a vario that
+   has no `/index.html` yet (one coming from v1.21.27 or earlier) needs `python tools/upload_web.py` from a computer.
 
 To change what the voice says, see `tools/vocab.txt` and `tools/make_voice.py`. The full set of build,
 update and maintenance steps is in the user guides.
@@ -306,6 +308,8 @@ A minimal receiver project for a second Seeed XIAO ESP32-C3 is in
 build/upload the `receiver` environment, and open its serial monitor at 115200 baud. The receiver
 prints packet and CRC counters. The radio channel must match the vario's current AP channel; the
 default is channel 1 and can be changed with `-DPV_ESPNOW_CHANNEL=n` in the receiver build flags.
+Both ends must run firmware from this repository: the vario sends at the 250 kbit/s long-range rate, which
+only another ESP32 with long-range mode enabled can receive.
 If the vario joins a maintenance Wi-Fi network, its AP may follow that network's channel, so check
 the channel reported by the vario at startup and configure the receiver accordingly.
 
@@ -321,9 +325,12 @@ The ESP32-C3 receiver now serves a browser dashboard at `http://192.168.4.1/`.
 Connect a phone or tablet to the receiver's Wi-Fi access point:
 
 - SSID: `ParaVario-RX`
-- Password: `paravario` (change `PV_RECEIVER_AP_PASSWORD` in the receiver build if desired)
+- Password: `paravario` (the default is public, so change it if that matters)
 - Web page: `http://192.168.4.1/`
 
 The page follows the ParaVario visual style and shows only fields present in the ESP-NOW packet: AGL/MSL altitude, vertical speed, ground speed/track, battery percentage, GPS fix/satellites, flight state and position. It also shows link freshness and packet counters. It intentionally has no settings, spectrum, actions, logs or controls because those functions remain on the transmitter.
+
+The receiver's serial port prints the received, lost and invalid frame counts once a second. The access point
+password is changed with `-DPV_RECEIVER_AP_PASSWORD=\"yourpassword\"` (at least 8 characters).
 
 The receiver AP and ESP-NOW must use the same channel as the transmitter. Set `PV_ESPNOW_CHANNEL` in the receiver PlatformIO build flags to the vario's active AP channel if it is not 1. The phone connects to the receiver AP, not the vario AP.

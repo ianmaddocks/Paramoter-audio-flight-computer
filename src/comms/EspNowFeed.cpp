@@ -24,6 +24,9 @@ bool EspNowFeed::begin() {
     LOGW("ESPNOW", "init failed (%d)", (int)e);
     return false;
   }
+  // Enabling the LR protocol only allows it: without this ESP-NOW still sends at 1 Mbit/s 802.11b.
+  e = esp_wifi_config_espnow_rate(WIFI_IF_AP, WIFI_PHY_RATE_LORA_250K);
+  if (e != ESP_OK) LOGW("ESPNOW", "could not set the long-range rate (%d): normal range", (int)e);
   esp_now_peer_info_t peer = {};
   memcpy(peer.peer_addr, kBroadcast, sizeof(kBroadcast));
   peer.channel = 0;  // current AP channel
@@ -43,26 +46,23 @@ bool EspNowFeed::begin() {
 void EspNowFeed::update(const NavState& nav, int batteryPct) {
   if (!ready_ || !nav.ms || nav.ms - lastSendMs_ < kSendEveryMs) return;
   lastSendMs_ = nav.ms;
-  uint8_t p[espnowpacket::kSize] = {};
-  p[0] = espnowpacket::kVersion;
-  p[1] = sequence_++;
-  if (nav.fix) p[2] |= espnowpacket::GpsFix;
-  if (nav.baroOk) p[2] |= espnowpacket::BaroOk;
-  if (nav.flying) p[2] |= espnowpacket::Flying;
-  if (nav.speedOk) p[2] |= espnowpacket::SpeedOk;
-  p[3] = (uint8_t)constrain(batteryPct, 0, 100);
-  espnowpacket::put32(p + 4, (uint32_t)espnowpacket::signed32(nav.fix ? nav.lat : 0.0, 1e7));
-  espnowpacket::put32(p + 8, (uint32_t)espnowpacket::signed32(nav.fix ? nav.lon : 0.0, 1e7));
-  espnowpacket::put32(p + 12, (uint32_t)espnowpacket::signed32(nav.altMslM, 10.0));
-  espnowpacket::put16(p + 16, (uint16_t)espnowpacket::signed16(nav.aglM, 10.0f));
-  espnowpacket::put16(p + 18, (uint16_t)espnowpacket::signed16(nav.varioMs, 100.0f));
-  const float speed = nav.speedMs > 0 ? nav.speedMs : 0;
-  const long speedCm = lroundf(speed * 100.0f);
-  espnowpacket::put16(p + 20, (uint16_t)(speedCm < 0 ? 0 : speedCm > 65535 ? 65535 : speedCm));
-  const long track = nav.trackDeg >= 0 ? lroundf(nav.trackDeg) : 0;
-  espnowpacket::put16(p + 22, (uint16_t)(track > 359 ? 359 : track));
-  p[24] = nav.sats;
-  espnowpacket::seal(p);
+  espnowpacket::Telemetry t;
+  t.seq = sequence_++;
+  t.gpsFix = nav.fix;
+  t.baroOk = nav.baroOk;
+  t.flying = nav.flying;
+  t.speedOk = nav.speedOk;
+  t.batteryPct = batteryPct;
+  t.lat = nav.lat;
+  t.lon = nav.lon;
+  t.mslM = nav.altMslM;
+  t.aglM = nav.aglM;
+  t.varioMs = nav.varioMs;
+  t.speedMs = nav.speedMs;
+  t.trackDeg = nav.trackDeg;
+  t.sats = nav.sats;
+  uint8_t p[espnowpacket::kSize];
+  espnowpacket::encode(t, p);
   const esp_err_t e = esp_now_send(kBroadcast, p, sizeof(p));
   if (e != ESP_OK) LOGD("ESPNOW", "send queued with error %d", (int)e);
 }

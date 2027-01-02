@@ -37,9 +37,9 @@ header{display:flex;align-items:center;justify-content:space-between;gap:12px;pa
 <section class="card"><h2>Position</h2><div id="position">Waiting for GPS fix…</div><div class="mut" id="quality" style="margin-top:5px">No telemetry received</div></section>
 <div class="foot">ParaVario ESP-NOW receiver · Values are telemetry from the transmitter</div>
 <script>
-const el=id=>document.getElementById(id);let lastPacket=0;
+const el=id=>document.getElementById(id);
 function fmt(v,d=1){return Number.isFinite(v)?v.toFixed(d):'—'}
-async function poll(){try{const r=await fetch('/api/telemetry',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();lastPacket=d.ageMs<2500?Date.now():lastPacket;
+async function poll(){try{const r=await fetch('/api/telemetry',{cache:'no-store'});if(!r.ok)throw Error('HTTP '+r.status);const d=await r.json();
 const live=d.valid&&d.ageMs<2500;el('dot').className='dot '+(live?'ok':'bad');el('link').textContent=live?'Receiving · '+d.ageMs+' ms ago':'Signal lost · '+(d.ageMs<0?'no packets':(d.ageMs/1000).toFixed(1)+' s ago');
 el('ready').className='ready '+(live?(d.flying?'ok':''):'bad');el('readyTitle').textContent=!live?'No live telemetry':d.flying?'Flying':'On ground';el('readySub').textContent=live?'Sequence '+d.seq:'Check receiver channel and transmitter';
 el('agl').textContent=d.baro?fmt(d.agl)+' m':'—';el('msl').textContent='MSL '+(d.baro?fmt(d.msl)+' m':'—');
@@ -48,6 +48,7 @@ el('speed').textContent=d.speedOk?fmt(d.speed*3.6)+' km/h':'—';el('track').tex
 el('battery').textContent=d.battery+'%';el('gps').textContent=d.gpsFix?'Fix':'No fix';el('sats').textContent='Satellites '+d.sats;
 el('flight').textContent=d.flying?'Flying':'Ground';el('seq').textContent='Packet '+d.seq+' · lost '+d.lost;
 el('position').textContent=d.gpsFix?fmt(d.lat,6)+', '+fmt(d.lon,6):'No GPS position';el('quality').textContent='Received '+d.received+' · invalid '+d.bad+' · channel '+d.channel;
-}catch(e){el('dot').className='dot bad';el('link').textContent='Receiver web link unavailable';}}
+}catch(e){el('dot').className='dot bad';el('link').textContent='Receiver web link unavailable';
+el('ready').className='ready bad';el('readyTitle').textContent='No live telemetry';el('readySub').textContent='Check the Wi-Fi connection to the receiver';}}
 poll();setInterval(poll,250);
 </script></body></html>)HTML";

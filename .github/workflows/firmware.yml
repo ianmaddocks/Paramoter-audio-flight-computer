@@ -5,6 +5,7 @@ on:
   push:
     branches: [main]
     tags: ['v*']
+  pull_request:
   workflow_dispatch:
     inputs:
       release:
@@ -54,11 +55,14 @@ jobs:
         run: |
           g++ -std=c++17 -I src/comms test/host/watch_packet_test.cpp -o "$RUNNER_TEMP/watch" && "$RUNNER_TEMP/watch"
           g++ -std=c++17 -I src/flight test/host/safearea_geo_test.cpp -o "$RUNNER_TEMP/safearea" && "$RUNNER_TEMP/safearea"
+          g++ -std=c++17 -I src/comms test/host/espnow_packet_test.cpp -o "$RUNNER_TEMP/espnow" && "$RUNNER_TEMP/espnow"
+          python test/host/make_web_test.py
       - name: Build
         run: |
           pip install platformio==6.2.0
           pio run -e release
           cp .pio/build/release/firmware.bin "$RUNNER_TEMP/firmware.bin"
+          pio run -d espnow_receiver
       - uses: actions/upload-artifact@v5
         with:
           name: firmware

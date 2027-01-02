@@ -11,6 +11,7 @@ import http.client
 import os
 import socket
 import subprocess
+import sys
 import time
 import urllib.error
 import urllib.request
@@ -54,7 +55,8 @@ write_version_header()
 # The web page is a LittleFS asset, not part of the firmware binary. Generate it before
 # PlatformIO builds the filesystem image (and on ordinary firmware builds so upload_web.py
 # always has the current page ready).
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+# SCons runs this script without __file__, so the tools folder is found from the project directory.
+sys.path.insert(0, os.path.join(env.subst("$PROJECT_DIR"), "tools"))
 from make_web import build as build_web_page
 build_web_page(projenv)
 
