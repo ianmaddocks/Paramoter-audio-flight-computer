@@ -313,3 +313,17 @@ ESP-NOW is not directly receivable by a phone. This is a broadcast link with no 
 acknowledgements or retransmission; it is intended for telemetry, not safety-critical control.
 Range is highly dependent on antenna layout, orientation, interference and line of sight. Verify
 reception on the ground before relying on it in flight.
+
+
+### Receiver web dashboard
+
+The ESP32-C3 receiver now serves a browser dashboard at `http://192.168.4.1/`.
+Connect a phone or tablet to the receiver's Wi-Fi access point:
+
+- SSID: `ParaVario-RX`
+- Password: `paravario` (change `PV_RECEIVER_AP_PASSWORD` in the receiver build if desired)
+- Web page: `http://192.168.4.1/`
+
+The page follows the ParaVario visual style and shows only fields present in the ESP-NOW packet: AGL/MSL altitude, vertical speed, ground speed/track, battery percentage, GPS fix/satellites, flight state and position. It also shows link freshness and packet counters. It intentionally has no settings, spectrum, actions, logs or controls because those functions remain on the transmitter.
+
+The receiver AP and ESP-NOW must use the same channel as the transmitter. Set `PV_ESPNOW_CHANNEL` in the receiver PlatformIO build flags to the vario's active AP channel if it is not 1. The phone connects to the receiver AP, not the vario AP.
