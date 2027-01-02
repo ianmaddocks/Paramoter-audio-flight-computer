@@ -72,7 +72,7 @@ The pin assignments are in [src/Pins.h](src/Pins.h).
    the vario's network, or on your home network once you have set the *Server network* in settings.
    To update just the web page, run `pio run -e release` then `python tools/upload_web.py`.
    This replaces only `/index.html`; it does not erase flight logs, voice clips or AssistNow data.
-   The logger removes the web page first if it needs storage for a flight log; reinstall it with the same command.
+   The logger removes the web page first if it needs storage for a flight log; reinstall it with the same command. An already-open phone page continues to run because its code is loaded in the browser and its live data comes from separate API routes. The server also advertises a stale-cache fallback for reloads after the page is removed, but browser cache eviction is not guaranteed: keep the page open while flying.
 
 To change what the voice says, see `tools/vocab.txt` and `tools/make_voice.py`. The full set of build,
 update and maintenance steps is in the user guides.
