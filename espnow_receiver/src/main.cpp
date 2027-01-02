@@ -88,7 +88,7 @@ void setup() {
   WiFi.disconnect();
   esp_err_t e = esp_wifi_set_protocol(WIFI_IF_AP, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N | WIFI_PROTOCOL_LR);
   if (e != ESP_OK) Serial.printf("enable LR failed: %d\\n", (int)e);
-  if (!WiFi.softAP("ParaVario-RX", PV_RECEIVER_AP_PASSWORD, PV_ESPNOW_CHANNEL, false, 4)) {
+  e = esp_wifi_set_protocol(WIFI_IF_STA, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N | WIFI_PROTOCOL_LR);\n  if (e != ESP_OK) Serial.printf("enable LR on STA failed: %d\\n", (int)e);\n  if (!WiFi.softAP("ParaVario-RX", PV_RECEIVER_AP_PASSWORD, PV_ESPNOW_CHANNEL, false, 4)) {
     Serial.println("Receiver access point failed");
   }
   e = esp_now_init();
