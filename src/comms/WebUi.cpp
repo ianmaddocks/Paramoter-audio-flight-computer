@@ -1240,7 +1240,10 @@ void handleRoot() {
                 "<code>python tools/upload_web.py</code> to install the web page.</p>");
     return;
   }
-  server.sendHeader("Cache-Control", "no-cache");
+  // Keep a revalidatable browser copy, but permit it to be used if the logger removes /index.html
+  // to make room for an in-flight log. A normal successful request still revalidates, so page updates
+  // are not hidden behind a long-lived fresh cache entry.
+  server.sendHeader("Cache-Control", "no-cache, stale-if-error=86400");
   server.streamFile(page, "text/html");
   page.close();
 }
