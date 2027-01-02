@@ -2,7 +2,7 @@
 #include <stdint.h>
 #include "nav/Nav.h"
 
-// Long-range ESP-NOW broadcast telemetry. Uses the existing Wi-Fi AP radio/channel;
+// ESP-NOW broadcast telemetry. Uses the existing Wi-Fi AP radio/channel;
 // does not create another network or interfere with the BLE service API.
 class EspNowFeed {
  public:

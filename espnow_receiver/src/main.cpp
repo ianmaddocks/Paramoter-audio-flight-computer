@@ -2,7 +2,6 @@
 #include <WiFi.h>
 #include <WebServer.h>
 #include <esp_now.h>
-#include <esp_wifi.h>
 #include <string.h>
 #include "../../src/comms/EspNowPacket.h"
 #include "ReceiverPage.h"
@@ -24,6 +23,7 @@ portMUX_TYPE frameMux = portMUX_INITIALIZER_UNLOCKED;
 uint8_t latestFrame[espnowpacket::kSize] = {};
 espnowpacket::LossCounter loss;
 uint32_t received = 0, bad = 0, lastRxMs = 0;
+bool apUp = false;
 
 // Arduino core 2.x (espressif32@7.0.1) callback: the first argument is the sender's MAC address.
 void onReceive(const uint8_t*, const uint8_t* data, int len) {
@@ -71,15 +71,9 @@ void setup() {
   delay(300);
   WiFi.mode(WIFI_AP_STA);
   WiFi.disconnect();
-  const uint8_t protocols = WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N | WIFI_PROTOCOL_LR;
-  esp_err_t e = esp_wifi_set_protocol(WIFI_IF_AP, protocols);
-  if (e != ESP_OK) Serial.printf("enable LR failed: %d\n", (int)e);
-  e = esp_wifi_set_protocol(WIFI_IF_STA, protocols);
-  if (e != ESP_OK) Serial.printf("enable LR on STA failed: %d\n", (int)e);
-  if (!WiFi.softAP(kApSsid, PV_RECEIVER_AP_PASSWORD, PV_ESPNOW_CHANNEL, false, 4)) {
-    Serial.println("Receiver access point failed");
-  }
-  e = esp_now_init();
+  apUp = WiFi.softAP(kApSsid, PV_RECEIVER_AP_PASSWORD, PV_ESPNOW_CHANNEL, false, 4);
+  if (!apUp) Serial.println("Receiver access point failed");
+  esp_err_t e = esp_now_init();
   if (e != ESP_OK) {
     Serial.printf("ESP-NOW init failed: %d\n", (int)e);
     return;
@@ -102,7 +96,9 @@ void loop() {
     portENTER_CRITICAL(&frameMux);
     const uint32_t rx = received, invalid = bad, lost = loss.lost;
     portEXIT_CRITICAL(&frameMux);
-    Serial.printf("received %lu, lost %lu, invalid %lu\n", (unsigned long)rx, (unsigned long)lost, (unsigned long)invalid);
+    // The network and channel too: the start-up messages are often gone before USB serial reconnects.
+    Serial.printf("AP %s %s, channel %d: received %lu, lost %lu, invalid %lu\n", kApSsid, apUp ? "up" : "FAILED",
+                  PV_ESPNOW_CHANNEL, (unsigned long)rx, (unsigned long)lost, (unsigned long)invalid);
   }
   delay(2);
 }

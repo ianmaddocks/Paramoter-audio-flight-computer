@@ -16,7 +16,7 @@ python tools/upload_web.py
 Neither erases flight logs. If the vario runs short of space it removes the page before any flight log; run the second
 command again.
 
-## Long-range telemetry (ESP-NOW)
+## Telemetry to a second board (ESP-NOW)
 - The vario broadcasts position, heights, climb rate, speed, track and battery 5 times a second to a second XIAO ESP32-C3.
 - The receiver (`espnow_receiver/`) shows them on its own web page and counts lost frames. See the README.
 - Broadcast only: no encryption or acknowledgements, not for anything safety-critical.

@@ -1,7 +1,6 @@
 #include "EspNowFeed.h"
 #include <WiFi.h>
 #include <esp_now.h>
-#include <esp_wifi.h>
 #include <string.h>
 #include "Log.h"
 #include "comms/EspNowPacket.h"
@@ -13,20 +12,13 @@ const uint8_t kBroadcast[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 
 bool EspNowFeed::begin() {
   // The vario's AP is already running. ESP-NOW shares that radio and its current channel.
-  // LR is enabled alongside 802.11b so normal AP operation remains available.
-  esp_err_t e = esp_wifi_set_protocol(WIFI_IF_AP, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N | WIFI_PROTOCOL_LR);
-  if (e != ESP_OK) {
-    LOGW("ESPNOW", "could not enable long-range Wi-Fi mode (%d)", (int)e);
-    return false;
-  }
-  e = esp_now_init();
+  // Leave the AP's protocols alone: with Espressif's long-range (LR) mode enabled on it, phones and PCs no longer
+  // see the network. Frames therefore go out at ESP-NOW's standard 1 Mbit/s.
+  esp_err_t e = esp_now_init();
   if (e != ESP_OK) {
     LOGW("ESPNOW", "init failed (%d)", (int)e);
     return false;
   }
-  // Enabling the LR protocol only allows it: without this ESP-NOW still sends at 1 Mbit/s 802.11b.
-  e = esp_wifi_config_espnow_rate(WIFI_IF_AP, WIFI_PHY_RATE_LORA_250K);
-  if (e != ESP_OK) LOGW("ESPNOW", "could not set the long-range rate (%d): normal range", (int)e);
   esp_now_peer_info_t peer = {};
   memcpy(peer.peer_addr, kBroadcast, sizeof(kBroadcast));
   peer.channel = 0;  // current AP channel
@@ -39,7 +31,7 @@ bool EspNowFeed::begin() {
     return false;
   }
   ready_ = true;
-  LOGI("ESPNOW", "long-range broadcast ready on AP channel %u", (unsigned)WiFi.channel());
+  LOGI("ESPNOW", "broadcast ready on AP channel %u", (unsigned)WiFi.channel());
   return true;
 }
 
