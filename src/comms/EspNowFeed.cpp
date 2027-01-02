@@ -14,7 +14,7 @@ const uint8_t kBroadcast[6] = {0xFF, 0xFF, 0xFF, 0xFF, 0xFF, 0xFF};
 bool EspNowFeed::begin() {
   // The vario's AP is already running. ESP-NOW shares that radio and its current channel.
   // LR is enabled alongside 802.11b so normal AP operation remains available.
-  esp_err_t e = esp_wifi_set_protocol(WIFI_IF_AP, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_LR);
+  esp_err_t e = esp_wifi_set_protocol(WIFI_IF_AP, WIFI_PROTOCOL_11B | WIFI_PROTOCOL_11G | WIFI_PROTOCOL_11N | WIFI_PROTOCOL_LR);
   if (e != ESP_OK) {
     LOGW("ESPNOW", "could not enable long-range Wi-Fi mode (%d)", (int)e);
     return false;
