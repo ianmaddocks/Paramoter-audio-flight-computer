@@ -295,10 +295,9 @@ points at an anchor that exists, so renaming a section there needs the map updat
 The phone's **Check for updates** reads the latest GitHub release and installs `firmware/paravario-<tag>-firmware.bin` from the `main` branch. For each release: tag the commit (`vN.N`), build the `release` environment, copy `.pio/build/release/firmware.bin` to `firmware/paravario-<tag>-firmware.bin`, commit and push it, then publish the GitHub release with the notes (and the same file as an asset).
 
 
-## ESP-NOW long-range telemetry
+## ESP-NOW telemetry
 
-The vario also broadcasts a compact telemetry frame at 5 Hz over ESP-NOW using the ESP32-C3
-long-range (LR) PHY mode. This runs alongside the existing BLE feed and the web access point.
+The vario also broadcasts a compact telemetry frame at 5 Hz over ESP-NOW. This runs alongside the existing BLE feed and the web access point.
 The packet includes GPS position, MSL/AGL altitude, vertical speed, ground speed, track, satellite
 count, battery percentage and flight/GPS/barometer flags. A sequence number and CRC-16 let the
 receiver detect missing or damaged frames.
@@ -308,8 +307,8 @@ A minimal receiver project for a second Seeed XIAO ESP32-C3 is in
 build/upload the `receiver` environment, and open its serial monitor at 115200 baud. The receiver
 prints packet and CRC counters. The radio channel must match the vario's current AP channel; the
 default is channel 1 and can be changed with `-DPV_ESPNOW_CHANNEL=n` in the receiver build flags.
-Both ends must run firmware from this repository: the vario sends at the 250 kbit/s long-range rate, which
-only another ESP32 with long-range mode enabled can receive.
+Frames are sent at ESP-NOW's standard 1 Mbit/s. Espressif's long-range (LR) mode is not used: with it
+enabled, phones and PCs could not see the vario's or the receiver's Wi-Fi network.
 If the vario joins a maintenance Wi-Fi network, its AP may follow that network's channel, so check
 the channel reported by the vario at startup and configure the receiver accordingly.
 
