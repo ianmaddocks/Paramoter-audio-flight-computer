@@ -1,5 +1,6 @@
 #pragma once
 #include "comms/BleFeed.h"
+#include "comms/EspNowFeed.h"
 #include "flight/Announcer.h"
 #include "flight/Approach.h"
 #include "flight/Emergency.h"
@@ -43,6 +44,7 @@ struct App {
 
   // Outputs
   BleFeed ble;
+  EspNowFeed espNow;
   IgcLogger logger;
 
   bool varioMuted = false;

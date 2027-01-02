@@ -35,6 +35,7 @@
 #include "audio/VoicePack.h"
 #include "audio/Volume.h"
 #include "comms/NetTrail.h"
+#include "comms/EspNowFeed.h"
 #include "comms/WebUi.h"
 #include "sensors/Mic.h"
 #include "test/Sim.h"
@@ -428,6 +429,7 @@ void appSetup() {
   app.button.begin(pins::BUTTON);
   app.ble.begin();
   webui::begin();
+  app.espNow.begin();
   loadResume();  // judged later, at the first trusted GPS fix (updateResume)
 
   esp_task_wdt_init(kLoopWatchdogS, true);  // true: restart when it trips
@@ -470,6 +472,7 @@ void appLoop() {
   trace::memCheck("flight logic");
 
   app.ble.update(app.nav, app.gpsData, app.battery.percent(), app.logger.active());
+  app.espNow.update(app.nav, app.battery.percent());
   app.ble.sendWatch(app.nav, app.wind, app.battery.percent(), varioMode());
   if (const uint32_t watchClock = app.ble.takeClockRequest()) actionSetClock(watchClock);
   const int watchMode = app.ble.takeVarioModeRequest();
